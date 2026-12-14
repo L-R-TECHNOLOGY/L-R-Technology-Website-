@@ -24,10 +24,10 @@ function crmLoad(force){if(CLOAD)return CLOAD;CLOAD=crmLoad1(force).finally(()=>
 async function crmLoad1(force){
  try{const [a,m]=await Promise.all([!CRM||force?api("crm"):null,!CMSG||force?api("messaging"):null]);if(a){CRM=a.items||[];CLAST=Date.now()}if(m)CMSG=m}catch(err){CRM=CRM||[];toast(err.message,1)}
  if($("#app").hidden||!DATA.team)return;side();if(cur=="crminbox"||(cur=="crm"&&!CC))crmRender();crmStamp()}
-// Auto-refresh: every 10 minutes fetch the latest contacts, leads and messages, and redraw the open list
+// Auto-refresh: every 45 seconds (while Customers & leads or Inbox is open) fetch the latest contacts, leads and messages, and redraw the open list
 // in place (search, filters and selections stay as they are).
-const CEVERY=10*60*1000;let CLAST=0;
-function crmStamp(){document.querySelectorAll(".cupd").forEach(e=>e.textContent=CLAST?"Updated "+new Date(CLAST).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})+" · refreshes every 10 min":"")}
+const CEVERY=45*1000;let CLAST=0;
+function crmStamp(){document.querySelectorAll(".cupd").forEach(e=>e.textContent=CLAST?"Updated "+new Date(CLAST).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})+" · checks every 45 sec":"")}
 async function crmPoll(){if(!TOKEN||$("#app").hidden||!DATA.team||CLOAD)return;
  try{const [a,m]=await Promise.all([api("crm"),api("messaging")]);CRM=a.items||[];CMSG=m;CLAST=Date.now()}catch{return}
  side();if(cur=="crminbox")drawInbox();else if(cur=="crm"){if(CC)refreshContact(CC);else drawCrm()}crmStamp()}
@@ -39,10 +39,10 @@ function crmRender(){
  if(cur=="crminbox"){renderInbox();return true}
  if(cur=="msgset"){renderMsgSet();return true}
  return false}
-// Every 10 minutes (and when you come back to this tab after 10 minutes away), pick up new leads,
+// Every 45 s on Customers & leads or Inbox (and straight away when you come back to this tab), pick up new leads,
 // enquiries and WhatsApp messages. An open contact only refreshes its timeline.
-clearInterval(CPOLL);CPOLL=setInterval(()=>{if(!document.hidden)crmPoll()},CEVERY);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&CLAST&&Date.now()-CLAST>=CEVERY)crmPoll()});
+clearInterval(CPOLL);CPOLL=setInterval(()=>{if(!document.hidden&&["crm","crminbox"].includes(cur))crmPoll()},CEVERY);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&CLAST&&Date.now()-CLAST>=CEVERY&&["crm","crminbox"].includes(cur))crmPoll()});
 
 /* ---------- List and board ---------- */
 function renderCrm(){const p=$("#pane");
