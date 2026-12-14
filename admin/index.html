@@ -595,7 +595,11 @@ function renderDocEditor(){const p=$("#pane"),d=DED,isInv=d.type=="invoice",c=d.
   const paid=r=>{const o=JSON.parse(DED._orig);for(const k of ["status","received","paidAt","updated"]){if(r.doc[k]===undefined){delete d[k];delete o[k]}else{d[k]=r.doc[k];o[k]=r.doc[k]}}const keep=JSON.stringify(o);
    if(keep===JSON.stringify(strip(d))){DED=null;cur="payments";PAYF="All";side();render();scrollTo(0,0);return}
    renderDocEditor();DED._orig=keep;toast("Payment recorded. Save your other changes to this invoice.")};
-  ss.addEventListener("change",()=>{const v=ss.value;if(!["Paid","Partially paid"].includes(v)||v==was)return;
+  ss.addEventListener("change",()=>{const v=ss.value;
+   const got=Number(((DOCS||[]).find(x=>x.id==d.id)||d).received)||0;
+   if(v=="Unpaid"&&v!=was&&saved&&got>0){if(!confirm(`${inr(got)} was recorded manually against this invoice. Setting it to Unpaid removes those payment entries when you save. Continue?`)){back();return}
+    toast(`Save the invoice to remove the ${inr(got)} recorded and reset the balance.`);return}
+   if(!["Paid","Partially paid"].includes(v)||v==was)return;
    if(!saved){toast("Save the invoice first, then set it to "+v+" to record the payment.",1);back();return}
    payDialog((DOCS||[]).find(x=>x.id==d.id)||d,v=="Paid"?"full":"part",paid,back)});
   const pb=$("#dpay");if(pb)pb.onclick=()=>payDialog((DOCS||[]).find(x=>x.id==d.id)||d,"full",paid)}
@@ -636,6 +640,7 @@ async function saveDoc(opts){opts=opts&&opts.confirmed?opts:{};const d=DED,m=$("
   // Back to the list after saving, so the new or updated document shows there.
   DED=null;DOCF="All";render();scrollTo(0,0);
   if(r.mail&&!r.mail.ok)toast("Created "+r.doc.no+", but the email was not sent: "+r.mail.error,1);
+  else if(r.removed&&r.removed.length){if(PAYS)PAYS=PAYS.filter(x=>!r.removed.includes(x.id));side();toast(`Saved ${r.doc.no} as Unpaid. ${r.removed.length} manual payment${r.removed.length>1?"s were":" was"} removed.`)}
   else toast((d.id?"Saved ":"Created ")+r.doc.no+(r.mail&&r.mail.ok?" and emailed to "+r.mail.to:"")+".")}
  catch(err){m.className="msg bad";m.textContent=err.message}finally{const nb=$("#dsave2");if(nb)nb.disabled=false}}
 

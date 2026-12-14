@@ -186,8 +186,19 @@ export default async (req, context) => {
       const doc = { ...cur, ...clean, id: cur.id, no: cur.no, type: cur.type, created: cur.created, updated: new Date().toISOString() };
       if (doc.type === "invoice" && doc.status === "Paid" && !doc.paidAt) doc.paidAt = doc.updated;
       if (doc.status !== "Paid") delete doc.paidAt;
+      // Back to Unpaid: the manual payments recorded against this invoice are removed and the balance resets.
+      let removed = [];
+      if (doc.type === "invoice" && doc.status === "Unpaid" && (Number(cur.received) || 0) > 0) {
+        const ps = payStore();
+        const { blobs } = await ps.list();
+        for (const k of blobs.map((x) => x.key).filter((k) => k.startsWith("man_"))) {
+          const p = await ps.get(k, { type: "json" });
+          if (p && p.docId === id) { await ps.delete(k); removed.push(p.id); }
+        }
+        doc.received = 0;
+      }
       await ds.setJSON(id, doc);
-      return json({ doc });
+      return json({ doc, removed });
     }
     if (req.method === "POST" && b.action === "mail") {
       const mc = await getMailConfig();
