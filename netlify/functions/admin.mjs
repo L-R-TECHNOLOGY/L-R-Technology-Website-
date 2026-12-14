@@ -245,6 +245,58 @@ export default async (req, context) => {
 
   if (action.startsWith("crm") || action.startsWith("messaging") || action === "meta-sync") return handleCrm(req, action);
 
+  // Manual payments (cash, UPI, bank transfer, cheque…) recorded against an invoice.
+  if (action === "payments" && (req.method === "POST" || req.method === "DELETE")) {
+    const b = await req.json().catch(() => ({}));
+    const ps = payStore(), ds = docStore();
+    const settle = (doc) => {
+      const total = Number(doc.total) || 0, got = Math.round((Number(doc.received) || 0) * 100) / 100;
+      doc.received = got;
+      doc.status = got <= 0 ? "Unpaid" : got + 0.005 >= total ? "Paid" : "Partially paid";
+      if (doc.status === "Paid") doc.paidAt = doc.paidAt || new Date().toISOString(); else delete doc.paidAt;
+      doc.updated = new Date().toISOString();
+    };
+    if (req.method === "POST") {
+      const id = String(b.docId || "");
+      if (!/^[A-Za-z0-9_-]{16,40}$/.test(id)) return json({ error: "Choose the invoice this payment is for." }, 400);
+      const doc = await ds.get(id, { type: "json" });
+      if (!doc || doc.deleted || doc.type !== "invoice") return json({ error: "Invoice not found." }, 404);
+      if (doc.status === "Cancelled") return json({ error: "This invoice is cancelled." }, 400);
+      const rupees = Math.round(Number(b.amount) * 100) / 100;
+      if (!Number.isFinite(rupees) || rupees <= 0 || rupees > 1e8) return json({ error: "Enter the amount received." }, 400);
+      const method = MANUAL_METHODS.includes(b.method) ? b.method : "";
+      if (!method) return json({ error: "Choose how the payment was received." }, 400);
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.date || "")) ? String(b.date) : "";
+      const now = new Date().toISOString();
+      const paidAt = date && date !== now.slice(0, 10) ? new Date(date + "T12:00:00+05:30").toISOString() : now;
+      const c = doc.client || {};
+      const rec = {
+        id: "man_" + crypto.randomBytes(9).toString("base64url"), created: now, paidAt, amount: Math.round(rupees * 100), currency: "INR",
+        name: String(c.company || c.name || ""), phone: String(c.phone || ""), email: String(c.email || ""),
+        purpose: "Invoice " + doc.no, receipt: doc.no, docId: doc.id, status: "Paid", mode: "manual", method,
+        ref: String(b.ref || "").trim().slice(0, 120), note: String(b.note || "").trim().slice(0, 300),
+      };
+      await ps.setJSON(rec.id, rec);
+      doc.received = (Number(doc.received) || 0) + rupees;
+      settle(doc);
+      if (doc.status === "Paid") doc.paidAt = paidAt;
+      await ds.setJSON(doc.id, doc);
+      return json({ payment: rec, doc });
+    }
+    const pid = String(b.id || "");
+    if (!/^man_[A-Za-z0-9_-]{6,30}$/.test(pid)) return json({ error: "Only manual payments can be deleted here." }, 400);
+    const rec = await ps.get(pid, { type: "json" });
+    if (!rec) return json({ error: "Payment not found." }, 404);
+    await ps.delete(pid);
+    let doc = rec.docId ? await ds.get(rec.docId, { type: "json" }) : null;
+    if (doc && !doc.deleted) {
+      doc.received = (Number(doc.received) || 0) - rec.amount / 100;
+      settle(doc);
+      await ds.setJSON(doc.id, doc);
+    } else doc = null;
+    return json({ ok: true, doc });
+  }
+
   if (action === "payments" && req.method === "GET") {
     const ps = payStore();
     const { blobs } = await ps.list();
@@ -255,6 +307,8 @@ export default async (req, context) => {
 
   return json({ error: "Not found." }, 404);
 };
+
+const MANUAL_METHODS = ["Cash", "UPI", "Bank transfer", "Cheque", "Card", "Other"];
 
 // Internship candidates and job applicants.
 async function handleApps(req) {

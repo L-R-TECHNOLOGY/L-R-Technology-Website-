@@ -22,7 +22,7 @@ const MENU = [
     ["crminbox", "inbox", "Inbox", "New WhatsApp messages and website enquiries waiting for a reply."],
     ["quotes", "clipboard", "Quotations", "Create quotations, preview them and email them to the customer with a QR code."],
     ["invoices", "card", "Invoices", "GST invoices with a UPI payment QR and an online copy the customer can open."],
-    ["payments", "money", "Payments received", "Online payments customers made through the website (Razorpay)."],
+    ["payments", "money", "Payments received", "Online payments (Razorpay) and payments recorded against invoices."],
   ] },
   { g: "Applications", d: "People who contacted you or applied through the website.", items: [app("contact"), app("internship"), app("job")] },
   { g: "Certificates", d: "Internship and work experience certificates.", items: [
@@ -136,8 +136,8 @@ async function renderHome() {
       ${tile("crm", "users", leads, "New leads", due ? `<em>${due} follow-up${due > 1 ? "s" : ""} due today</em>` : "Waiting for first contact", "bl")}
       ${tile("crminbox", "inbox", unread, "Unread messages", "WhatsApp and website", unread ? "or" : "")}
       ${tile("quotes", "clipboard", openQ.length, "Open quotations", openQ.length ? rs(sum(openQ)) + " in progress" : "Draft or sent", "pu")}
-      ${tile("invoices", "card", unpaid.length, "Unpaid invoices", unpaid.length ? rs(sum(unpaid)) + " to collect" : "All paid", unpaid.length ? "or" : "gr")}
-      ${tile("payments", "money", rs(month.reduce((s, x) => s + (x.amount || 0) / 100, 0)), "Received this month", month.length + " online payment" + (month.length == 1 ? "" : "s"), "gr")}
+      ${tile("invoices", "card", unpaid.length, "Unpaid invoices", unpaid.length ? rs(unpaid.reduce((s, d) => s + owed(d), 0)) + " to collect" : "All paid", unpaid.length ? "or" : "gr")}
+      ${tile("payments", "money", rs(month.reduce((s, x) => s + (x.amount || 0) / 100, 0)), "Received this month", month.length + " payment" + (month.length == 1 ? "" : "s"), "gr")}
       ${tile("contact", "mail", newApps, "New applications", "Enquiries, interns and job applicants", "bl")}
     </div>
     <div class="hg">

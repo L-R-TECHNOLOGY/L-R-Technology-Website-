@@ -34,6 +34,9 @@ body{background:var(--alt);min-height:100vh}
 .top .sp{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:14px}
 .top a.vs,.top button.lo{display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:10px;border:1px solid #ffffff33;background:#ffffff12;color:#fff;font:600 14px inherit;font-family:inherit;cursor:pointer}
 .top a.vs:hover,.top button.lo:hover{background:#ffffff26}
+.top button.mt{display:inline-flex;align-items:center;justify-content:center;width:40px;height:38px;margin-right:2px;border-radius:10px;border:1px solid #ffffff33;background:#ffffff12;color:#fff;cursor:pointer;flex:none}
+.top button.mt:hover{background:#ffffff26}.top button.mt svg{width:20px;height:20px}
+.lay.nosd{grid-template-columns:1fr}.lay.nosd .side{display:none}
 .lay{display:grid;grid-template-columns:240px 1fr;gap:24px;max-width:1300px;margin:0 auto;padding:24px 22px 120px}
 .side{position:sticky;top:88px;align-self:start;display:grid;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;box-shadow:var(--sh)}
 .side button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 12px;border:0;border-radius:12px;background:none;color:var(--muted);font:600 14.5px inherit;font-family:inherit;cursor:pointer}
@@ -105,6 +108,12 @@ body{background:var(--alt);min-height:100vh}
 .ptbl .r{text-align:right}
 .mono{font-family:ui-monospace,Consolas,monospace}
 .st-Paid{background:#16a34a22;color:#16a34a}
+.st-man{background:#7c3aed1f;color:#7c3aed}
+.pdh{margin:-6px 0 0;color:var(--muted);font-size:14px;line-height:1.55}.pdh b{color:var(--text)}
+.pdm{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pdm label{display:flex;align-items:center;gap:8px;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;font-weight:700;cursor:pointer}
+.pdm label.on{border-color:var(--blue);background:#2563eb14}.pdm input{width:auto;margin:0}
+@media(max-width:600px){.pdm{grid-template-columns:1fr 1fr}}
 .st-Created{background:#64748b22;color:#64748b}
 .st-Failed{background:#ef444422;color:#ef4444}
 .st-test{background:#f59e0b22;color:#d97706}
@@ -170,6 +179,7 @@ body{background:var(--alt);min-height:100vh}
 <!-- APP -->
 <div id="app" hidden>
 <header class="top"><div class="w">
+<button class="mt" id="mtog" type="button" title="Hide menu" aria-label="Hide menu" aria-controls="side" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 <a class="brand" href="/" target="_blank" rel="noopener"><img src="/assets/logo-mark.svg" alt="" width="44" height="41" style="width:44px;height:41px;padding:4px 5px;border-radius:11px;background:#fff"><span><b>L R Technology</b></span></a><span class="tag">ADMIN</span>
 <div class="sp"><span id="who" style="opacity:.8"></span><a class="vs" href="/" target="_blank" rel="noopener">View website</a><button class="lo" id="lo" type="button">Log out</button></div>
 </div></header>
@@ -270,6 +280,10 @@ async function enter(user){
  $("#who").textContent="Signed in as "+user;$("#login").hidden=true;$("#app").hidden=false;side();render();Object.keys(APPS).forEach(t=>loadApps(t));if(window.crmLoad)crmLoad()}
 
 /* ---------- Layout ---------- */
+// Hide / show the side menu (remembered on this device).
+function setMenu(hide){$(".lay").classList.toggle("nosd",hide);const b=$("#mtog"),t=hide?"Show menu":"Hide menu";b.title=t;b.setAttribute("aria-label",t);b.setAttribute("aria-expanded",String(!hide));localStorage.setItem("lrt-menu",hide?"hide":"show")}
+setMenu(localStorage.getItem("lrt-menu")=="hide");
+$("#mtog").onclick=()=>setMenu(!$(".lay").classList.contains("nosd"));
 const dirty=k=>k?JSON.stringify(DATA[k])!==SAVED[k]:Object.keys(SCH).some(x=>JSON.stringify(DATA[x])!==SAVED[x]);
 function side(){$("#side").innerHTML=(window.crmSide?crmSide():"")+`<div class="sg">Applications</div>`+Object.entries(APPS).map(([k,a])=>{const n=AP[k]?AP[k].filter(x=>x.status=="New").length:0;return `<button type="button" data-k="${k}" class="${cur==k?"on":""}">${si(a.icon)}${a.label}<span class="ct">${AP[k]?AP[k].length:"…"}${n?` <b class="nw">${n} new</b>`:""}</span></button>`}).join("")+`<hr><div class="sg">Website content</div>`+Object.entries(SCH).map(([k,s])=>`<button type="button" data-k="${k}" class="${cur==k?"on":""}">${si(s.icon)}${s.label}<span class="ct">${DATA[k].length}${dirty(k)?" •":""}</span></button>`).join("")+`<button type="button" data-k="certset" class="${cur=="certset"?"on":""}">${si("award")}Certificate signature</button><hr><div class="sg">Billing</div><button type="button" data-k="quotes" class="${cur=="quotes"?"on":""}">${si("clipboard")}Quotations<span class="ct">${DOCS?DOCS.filter(x=>x.type=="quotation").length:""}</span></button><button type="button" data-k="invoices" class="${cur=="invoices"?"on":""}">${si("card")}Invoices<span class="ct">${DOCS?DOCS.filter(x=>x.type=="invoice").length:""}</span></button><button type="button" data-k="billset" class="${cur=="billset"?"on":""}">${si("building")}Billing settings</button><hr><div class="sg">Payments</div><button type="button" data-k="payments" class="${cur=="payments"?"on":""}">${si("card")}Payments received<span class="ct">${PAYS?PAYS.filter(x=>x.status=="Paid").length:""}</span></button><button type="button" data-k="paygw" class="${cur=="paygw"?"on":""}">${si("lock")}Payment gateway</button><hr><button type="button" data-k="settings" class="${cur=="settings"?"on":""}">${si("lock")}Change password</button>`;
  $("#bar").classList.toggle("on",!!SCH[cur]&&dirty(cur))}
@@ -470,19 +484,19 @@ async function renderDocs(){const p=$("#pane"),type=dtype(),T=type=="invoice"?"I
 function drawDocs(){const L=$("#dlist");if(!L)return;const type=dtype(),all=(DOCS||[]).filter(d=>d.type==type);
  const shown=all.filter(d=>(DOCF=="All"||d.status==DOCF)&&(!DOCQ||JSON.stringify([d.no,d.client]).toLowerCase().includes(DOCQ.toLowerCase())));
  const sum=a=>a.reduce((s,d)=>s+(Number(d.total)||0),0);
- const stats=type=="invoice"?[[inr(sum(all.filter(d=>d.status!="Cancelled"))),"Invoiced"],[inr(sum(all.filter(d=>d.status=="Paid"))),"Received"],[inr(sum(all.filter(d=>["Unpaid","Partially paid"].includes(d.status)))),"Outstanding"]]
+ const live=all.filter(d=>d.status!="Cancelled"),stats=type=="invoice"?[[inr(sum(live)),"Invoiced"],[inr(live.reduce((s,d)=>s+gotOf(d),0)),"Received"],[inr(all.filter(d=>["Unpaid","Partially paid"].includes(d.status)).reduce((s,d)=>s+owed(d),0)),"Outstanding"]]
   :[[all.length,"Quotations"],[inr(sum(all.filter(d=>d.status=="Accepted"))),"Accepted value"],[all.filter(d=>["Draft","Sent"].includes(d.status)).length,"Open (draft or sent)"]];
  L.innerHTML=`<div class="pstat">${stats.map(s=>`<div><b>${s[0]}</b><small>${s[1]}</small></div>`).join("")}</div>
  <div class="chips2">${["All",...DSTAT[type]].map(s=>`<button type="button" data-df="${s}" class="${DOCF==s?"on":""}">${s} (${s=="All"?all.length:all.filter(d=>d.status==s).length})</button>`).join("")}</div>
- ${shown.length?`<div class="ptw"><table class="ptbl"><thead><tr><th>Number</th><th>Client</th><th>Date</th><th>${type=="invoice"?"Due":"Valid until"}</th><th class="r">Amount</th><th>Status</th><th></th></tr></thead><tbody>${shown.map(d=>`<tr class="drow" data-open="${d.id}"><td><b class="mono">${esc(d.no)}</b></td><td><b>${esc(d.client.company||d.client.name)}</b><small>${esc(d.client.company?d.client.name:d.client.phone)}</small></td><td>${esc(d.date)}</td><td>${esc(d.due||"")}</td><td class="r"><b>${inr(d.total)}</b></td><td><span class="st st-${DCLS[d.status]||"New"}">${esc(d.status)}</span></td><td class="r"><a class="btn b4 sm2" href="/doc?id=${d.id}&print=1" target="_blank" rel="noopener" data-stop>PDF</a></td></tr>`).join("")}</tbody></table></div>`
+ ${shown.length?`<div class="ptw"><table class="ptbl"><thead><tr><th>Number</th><th>Client</th><th>Date</th><th>${type=="invoice"?"Due":"Valid until"}</th><th class="r">Amount</th><th>Status</th><th></th></tr></thead><tbody>${shown.map(d=>`<tr class="drow" data-open="${d.id}"><td><b class="mono">${esc(d.no)}</b></td><td><b>${esc(d.client.company||d.client.name)}</b><small>${esc(d.client.company?d.client.name:d.client.phone)}</small></td><td>${esc(d.date)}</td><td>${esc(d.due||"")}</td><td class="r"><b>${inr(d.total)}</b>${d.status=="Partially paid"?`<small>balance ${inr(owed(d))}</small>`:""}</td><td><span class="st st-${DCLS[d.status]||"New"}">${esc(d.status)}</span></td><td class="r"><a class="btn b4 sm2" href="/doc?id=${d.id}&print=1" target="_blank" rel="noopener" data-stop>PDF</a></td></tr>`).join("")}</tbody></table></div>`
   :`<div class="empty">${all.length?"No matches.":`No ${type}s yet. Click <b>New ${type}</b> to create the first one.`}</div>`}`;
  L.querySelectorAll("[data-df]").forEach(b=>b.onclick=()=>{DOCF=b.dataset.df;drawDocs()});
  L.querySelectorAll("[data-open]").forEach(r=>r.onclick=e=>{if(e.target.closest("[data-stop]"))return;DED=JSON.parse(JSON.stringify(DOCS.find(d=>d.id==r.dataset.open)));renderDocEditor()})}
 
 function renderDocEditor(){const p=$("#pane"),d=DED,isInv=d.type=="invoice",c=d.client,saved=!!d.id;
  const opt=(arr,v)=>arr.map(o=>`<option${o==v?" selected":""}>${esc(o)}</option>`).join("");
- p.innerHTML=`<div class="ph"><div><button type="button" class="btn b4 sm2" id="dback">← All ${isInv?"invoices":"quotations"}</button><h2 style="margin-top:12px">${saved?esc(d.no):"New "+d.type}</h2><p>${saved?`Created ${esc(fmtDate(d.created))}${d.fromQuote?` · from quotation ${esc(d.fromQuote)}`:""}${d.paymentRef?` · paid online (${esc(d.paymentRef)})`:""}`:"The number is given automatically when you save."}</p></div>
-  <div class="tools">${saved?`<a class="btn b4 sm2" href="${docLink(d)}" target="_blank" rel="noopener">Preview</a><a class="btn b4 sm2" href="${docLink(d)}&print=1" target="_blank" rel="noopener">PDF / Print</a><button type="button" class="btn b4 sm2" id="dshare">Copy link</button><button type="button" class="btn b4 sm2" id="dwa">WhatsApp</button><button type="button" class="btn b4 sm2" id="dmail">Email to customer</button>`:""}${saved&&!isInv?`<button type="button" class="btn b4 sm2" id="dconv">Convert to invoice</button>`:""}${saved?`<button type="button" class="btn b4 sm2" id="ddel" style="color:#ef4444">Delete</button>`:""}</div></div>
+ p.innerHTML=`<div class="ph"><div><button type="button" class="btn b4 sm2" id="dback">← All ${isInv?"invoices":"quotations"}</button><h2 style="margin-top:12px">${saved?esc(d.no):"New "+d.type}</h2><p>${saved?`Created ${esc(fmtDate(d.created))}${d.fromQuote?` · from quotation ${esc(d.fromQuote)}`:""}${d.paymentRef?` · paid online (${esc(d.paymentRef)})`:""}${isInv&&Number(d.received)?` · <b>received ${inr(d.received)}</b>${d.status!="Paid"?`, balance ${inr(owed(d))}`:""}`:""}`:"The number is given automatically when you save."}</p></div>
+  <div class="tools">${saved&&isInv&&!["Paid","Cancelled"].includes(d.status)?`<button type="button" class="btn b3 sm2" id="dpay">Record payment</button>`:""}${saved?`<a class="btn b4 sm2" href="${docLink(d)}" target="_blank" rel="noopener">Preview</a><a class="btn b4 sm2" href="${docLink(d)}&print=1" target="_blank" rel="noopener">PDF / Print</a><button type="button" class="btn b4 sm2" id="dshare">Copy link</button><button type="button" class="btn b4 sm2" id="dwa">WhatsApp</button><button type="button" class="btn b4 sm2" id="dmail">Email to customer</button>`:""}${saved&&!isInv?`<button type="button" class="btn b4 sm2" id="dconv">Convert to invoice</button>`:""}${saved?`<button type="button" class="btn b4 sm2" id="ddel" style="color:#ef4444">Delete</button>`:""}</div></div>
  <div class="ded">
   <div class="card2 dcard"><h3>${isInv?"Bill to":"Client"}</h3><div class="dg">
    <label>Contact name<input data-c="name" value="${esc(c.name)}"></label><label>Role / designation<input data-c="role" value="${esc(c.role||"")}" placeholder="e.g. Director, Purchase Manager"></label><label class="f">Company / organisation<input data-c="company" value="${esc(c.company)}"></label>
@@ -505,6 +519,14 @@ function renderDocEditor(){const p=$("#pane"),d=DED,isInv=d.type=="invoice",c=d.
  $("#dadd").onclick=()=>{d.items.push({d:"",hsn:d.items.at(-1)?.hsn||"",qty:1,unit:"",rate:0,gst:d.items.at(-1)?.gst??18});drawItems();drawTot();const r=$("#ditb").lastElementChild;r&&r.querySelector("textarea").focus()};
  p.querySelectorAll("[data-c]").forEach(el=>el.addEventListener("input",()=>{c[el.dataset.c]=el.value;if(el.dataset.c=="state"&&d.taxMode!="none"&&BILL){d.taxMode=!el.value||el.value==(BILL.state||"Odisha")?"intra":"inter";p.querySelector('[data-k="taxMode"]').value=d.taxMode;drawTot()}}));
  p.querySelectorAll(".dcard [data-k]").forEach(el=>el.addEventListener("input",()=>{d[el.dataset.k]=el.value;if(el.dataset.k=="taxMode")drawTot()}));
+ // Invoice set to Paid / Partially paid: ask the amount, then how it was received, and record the payment.
+ if(isInv){const ss=p.querySelector('[data-k="status"]'),was=saved?((DOCS||[]).find(x=>x.id==d.id)||d).status:d.status;
+  const back=()=>{ss.value=was;d.status=was};
+  const paid=r=>{const o=JSON.parse(DED._orig);for(const k of ["status","received","paidAt","updated"]){if(r.doc[k]===undefined){delete d[k];delete o[k]}else{d[k]=r.doc[k];o[k]=r.doc[k]}}const keep=JSON.stringify(o);renderDocEditor();DED._orig=keep};
+  ss.addEventListener("change",()=>{const v=ss.value;if(!["Paid","Partially paid"].includes(v)||v==was)return;
+   if(!saved){toast("Save the invoice first, then set it to "+v+" to record the payment.",1);back();return}
+   payDialog((DOCS||[]).find(x=>x.id==d.id)||d,v=="Paid"?"full":"part",paid,back)});
+  const pb=$("#dpay");if(pb)pb.onclick=()=>payDialog((DOCS||[]).find(x=>x.id==d.id)||d,"full",paid)}
 
  if(saved)$("#dmail").onclick=()=>{if(dirtyDoc()){toast("Save your changes first, then email.",1);return}docPreview(d,"mail")};
  if(saved){$("#dshare").onclick=()=>{navigator.clipboard.writeText(docLink(d)).then(()=>toast("Link copied. Send it to your client."),()=>prompt("Copy this link:",docLink(d)))};
@@ -538,8 +560,9 @@ async function saveDoc(opts){opts=opts&&opts.confirmed?opts:{};const d=DED,m=$("
  if(!d.id&&!opts.confirmed&&window.docPreview)return docPreview(d,"new");
  b.disabled=true;
  try{const r=d.id?await api("docs",{method:"PUT",body:JSON.stringify({id:d.id,doc:strip(d)})}):await api("docs",{method:"POST",body:JSON.stringify({doc:strip(d),sendMail:!!opts.sendMail})});
-  const i=DOCS.findIndex(x=>x.id==r.doc.id);if(i>=0)DOCS[i]=r.doc;else DOCS.unshift(r.doc);
-  DED=JSON.parse(JSON.stringify(r.doc));renderDocEditor();
+  putDoc(r.doc);
+  // Back to the list after saving, so the new or updated document shows there.
+  DED=null;DOCF="All";render();scrollTo(0,0);
   if(r.mail&&!r.mail.ok)toast("Created "+r.doc.no+", but the email was not sent: "+r.mail.error,1);
   else toast((d.id?"Saved ":"Created ")+r.doc.no+(r.mail&&r.mail.ok?" and emailed to "+r.mail.to:"")+".")}
  catch(err){m.className="msg bad";m.textContent=err.message}finally{const nb=$("#dsave2");if(nb)nb.disabled=false}}
@@ -558,24 +581,65 @@ async function renderBillSet(){const p=$("#pane");p.innerHTML=`<div class="ph"><
  $("#bsave").onclick=async()=>{const out={...b};p.querySelectorAll("[data-b]").forEach(el=>out[el.dataset.b]=el.value.trim());if(window.BILLITEMS)out.items=BILLITEMS.filter(x=>x.n.trim());const m=$("#bmsg");m.className="msg";
   try{await api("billing",{method:"PUT",body:JSON.stringify(out)});BILL=null;await loadBill();m.className="msg good";m.textContent="Saved. New and existing documents now show these details.";toast("Billing settings saved.")}catch(err){m.className="msg bad";m.textContent=err.message}}}
 
+/* ---------- Record a payment against an invoice: step 1 amount, step 2 how it was received ---------- */
+const PMETH=["Cash","UPI","Bank transfer","Cheque","Card","Other"];
+const owed=d=>Math.max(0,Math.round(((Number(d.total)||0)-(Number(d.received)||0))*100)/100);
+const gotOf=d=>d.status=="Paid"?Number(d.total)||0:Number(d.received)||0;
+function putDoc(doc){if(!DOCS)return;const i=DOCS.findIndex(x=>x.id==doc.id);if(i>=0)DOCS[i]=doc;else DOCS.unshift(doc)}
+function payDialog(doc,want,onDone,onCancel){
+ const open=(DOCS||[]).filter(x=>x.type=="invoice"&&!["Paid","Cancelled"].includes(x.status));
+ if(!doc&&!open.length){toast("There are no unpaid invoices. Create the invoice first, then record its payment.",1);return}
+ let inv=doc||open[0],step=1,amt=want=="full"?owed(inv):"",date=today(),meth="",ref="",done=false;
+ const dl=document.createElement("dialog");dl.className="cdlg";document.body.appendChild(dl);
+ const draw=()=>{dl.innerHTML=`<form class="cdf" novalidate><h3>${step==1?"Payment received":"How did you receive "+inr(amt)+"?"}</h3>
+  <p class="pdh">${esc(inv.no)} · ${esc(inv.client.company||inv.client.name)}<br>Total ${inr(inv.total)}${Number(inv.received)?` · received so far ${inr(inv.received)}`:""} · <b>balance ${inr(owed(inv))}</b></p>
+  <div class="dg">${step==1?`${doc?"":`<label class="f">Invoice<select id="pdinv">${open.map(x=>`<option value="${x.id}"${x.id==inv.id?" selected":""}>${esc(x.no)} · ${esc(x.client.company||x.client.name)} · balance ${inr(owed(x))}</option>`).join("")}</select></label>`}
+   <label>Amount received (₹) *<input id="pdamt" type="number" min="0" step="any" value="${esc(amt)}" placeholder="${owed(inv)}"></label><label>Date received<input id="pddate" type="date" value="${esc(date)}" max="${today()}"></label>`
+  :`<div class="f pdm">${PMETH.map(m=>`<label class="${meth==m?"on":""}"><input type="radio" name="pdm" value="${m}"${meth==m?" checked":""}> ${m}</label>`).join("")}</div>
+   <label class="f">Reference (optional)<input id="pdref" value="${esc(ref)}" placeholder="UPI reference, cheque number, transaction ID…"></label>`}</div>
+  <div class="msg" id="pdmsg"></div><div class="acts">${step==1?`<button class="btn b3 sm" type="submit">Next</button><button class="btn b4 sm" type="button" data-x>Cancel</button>`:`<button class="btn b3 sm" type="submit">Save payment</button><button class="btn b4 sm" type="button" data-back>← Back</button>`}</div></form>`;
+  const f=dl.querySelector("form"),m=dl.querySelector("#pdmsg"),bad=t=>{m.className="msg bad";m.textContent=t};
+  const sel=dl.querySelector("#pdinv");if(sel)sel.onchange=()=>{inv=open.find(x=>x.id==sel.value);amt=want=="full"?owed(inv):"";draw()};
+  dl.querySelectorAll("[name=pdm]").forEach(r=>r.onchange=()=>{meth=r.value;dl.querySelectorAll(".pdm label").forEach(l=>l.classList.toggle("on",l.contains(r)))});
+  const x=dl.querySelector("[data-x]");if(x)x.onclick=()=>dl.close();
+  const bk=dl.querySelector("[data-back]");if(bk)bk.onclick=()=>{ref=dl.querySelector("#pdref").value;step=1;draw()};
+  f.onsubmit=async e=>{e.preventDefault();
+   if(step==1){const v=Math.round(Number(dl.querySelector("#pdamt").value)*100)/100;date=dl.querySelector("#pddate").value||today();
+    if(!(v>0)){bad("Enter the amount you received.");return}
+    if(v>owed(inv)+0.005&&!confirm(`${inr(v)} is more than the balance of ${inr(owed(inv))}. Record it anyway?`))return;
+    amt=v;step=2;draw();return}
+   ref=dl.querySelector("#pdref").value.trim();if(!meth){bad("Choose how the payment was received.");return}
+   const b=f.querySelector("[type=submit]");b.disabled=true;b.textContent="Saving…";
+   try{const r=await api("payments",{method:"POST",body:JSON.stringify({docId:inv.id,amount:amt,method:meth,ref,date})});
+    done=true;putDoc(r.doc);if(PAYS)PAYS.unshift(r.payment);dl.close();side();
+    toast(`${inr(amt)} by ${meth} recorded. ${r.doc.no} is now ${r.doc.status}${r.doc.status=="Partially paid"?` (balance ${inr(owed(r.doc))})`:""}.`);onDone&&onDone(r)}
+   catch(err){bad(err.message);b.disabled=false;b.textContent="Save payment"}}};
+ dl.onclose=()=>{dl.remove();if(!done&&onCancel)onCancel()};draw();dl.showModal();const a=dl.querySelector("#pdamt");a&&a.focus()}
+
 /* ---------- Payments (Razorpay) ---------- */
 let PAYS=null,PAYQ="",PAYF="All";
 const rupee=p=>"₹"+(Number(p||0)/100).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 const PST={Paid:"Paid",Created:"Not completed",Failed:"Failed"};
 async function renderPayments(){const p=$("#pane");
- p.innerHTML=`<div class="ph"><div><h2>Payments received</h2><p>Payments made with “Pay Now” on the website. A payment is marked <b>Paid</b> only after Razorpay confirms it.</p></div><div class="tools"><input type="search" id="pq" placeholder="Search name, mobile, purpose…" value="${esc(PAYQ)}"><button class="btn b4 sm2" type="button" id="prf">Refresh</button><button class="btn b3 sm" type="button" id="pcsv">Export CSV</button></div></div><div id="plist"><div class="empty">Loading payments…</div></div>`;
+ p.innerHTML=`<div class="ph"><div><h2>Payments received</h2><p>Online payments made with “Pay Now” (marked <b>Paid</b> only after Razorpay confirms them) and payments you record against an invoice: cash, UPI, bank transfer, cheque and more.</p></div><div class="tools"><input type="search" id="pq" placeholder="Search name, mobile, invoice…" value="${esc(PAYQ)}"><button class="btn b4 sm2" type="button" id="prf">Refresh</button><button class="btn b4 sm2" type="button" id="pcsv">Export CSV</button><button class="btn b3 sm" type="button" id="padd">${si("plus")} Record payment</button></div></div><div id="plist"><div class="empty">Loading payments…</div></div>`;
  $("#pq").oninput=e=>{PAYQ=e.target.value;drawPays()};$("#prf").onclick=()=>{PAYS=null;renderPayments()};$("#pcsv").onclick=payCSV;
+ $("#padd").onclick=async e=>{const b=e.currentTarget;b.disabled=true;try{await loadDocs(true);payDialog(null,"full",()=>drawPays())}catch(err){toast(err.message,1)}finally{b.disabled=false}};
  if(!PAYS){try{PAYS=(await api("payments")).items||[]}catch(err){$("#plist").innerHTML=`<div class="msg bad">${esc(err.message)}</div>`;return}}
  drawPays()}
+const isMan=x=>x.mode=="manual";
 function drawPays(){const L=$("#plist");if(!L)return;const all=PAYS||[];
- const paid=all.filter(x=>x.status=="Paid"&&x.mode!="test"),tot=paid.reduce((s,x)=>s+(x.amount||0),0);
- const shown=all.filter(x=>(PAYF=="All"||x.status==PAYF)&&(!PAYQ||JSON.stringify([x.name,x.phone,x.email,x.purpose,x.paymentId,x.receipt]).toLowerCase().includes(PAYQ.toLowerCase())));
- L.innerHTML=`<div class="pstat"><div><b>${rupee(tot)}</b><small>Collected (live payments)</small></div><div><b>${paid.length}</b><small>Successful payments</small></div><div><b>${all.filter(x=>x.status!="Paid").length}</b><small>Not completed or failed</small></div></div>
- <div class="chips2">${["All","Paid","Created","Failed"].map(s=>`<button type="button" data-pf="${s}" class="${PAYF==s?"on":""}">${s=="All"?"All":PST[s]} (${s=="All"?all.length:all.filter(x=>x.status==s).length})</button>`).join("")}</div>
- ${shown.length?`<div class="ptw"><table class="ptbl"><thead><tr><th>Date</th><th>Customer</th><th>Purpose</th><th class="r">Amount</th><th>Status</th><th>Reference</th></tr></thead><tbody>${shown.map(x=>`<tr><td>${esc(fmtDate(x.paidAt||x.created))}</td><td><b>${esc(x.name)}</b><small>${esc(x.phone)}${x.email?" · "+esc(x.email):""}</small></td><td>${esc(x.purpose)}</td><td class="r"><b>${rupee(x.amount)}</b></td><td><span class="st st-${esc(x.status)}">${PST[x.status]||esc(x.status)}</span>${x.mode=="test"?` <span class="st st-test">Test</span>`:""}${x.method?`<small>${esc(x.method)}</small>`:""}</td><td><small class="mono">${esc(x.paymentId||"")}</small><small class="mono">${esc(x.receipt||"")}</small></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">${all.length?"No payments match.":"No payments yet. When customers pay with “Pay Now” on the website, they appear here."}</div>`}`;
- L.querySelectorAll("[data-pf]").forEach(b=>b.onclick=()=>{PAYF=b.dataset.pf;drawPays()})}
-function payCSV(){const rows=[["Date","Status","Mode","Name","Mobile","Email","Purpose","Amount (INR)","Method","Payment ID","Receipt","Order ID"]];
- (PAYS||[]).forEach(x=>rows.push([fmtDate(x.paidAt||x.created),PST[x.status]||x.status,x.mode||"",x.name,x.phone,x.email||"",x.purpose,(x.amount/100).toFixed(2),x.method||"",x.paymentId||"",x.receipt||"",x.id]));
+ const paid=all.filter(x=>x.status=="Paid"&&x.mode!="test"),tot=paid.reduce((s,x)=>s+(x.amount||0),0),man=paid.filter(isMan);
+ const shown=all.filter(x=>(PAYF=="All"||(PAYF=="Manual"?isMan(x):PAYF=="Online"?!isMan(x)&&x.status=="Paid":x.status==PAYF))&&(!PAYQ||JSON.stringify([x.name,x.phone,x.email,x.purpose,x.paymentId,x.receipt,x.ref,x.method]).toLowerCase().includes(PAYQ.toLowerCase())));
+ const cnt=s=>s=="All"?all.length:s=="Manual"?all.filter(isMan).length:s=="Online"?all.filter(x=>!isMan(x)&&x.status=="Paid").length:all.filter(x=>x.status==s).length;
+ const lab={All:"All",Online:"Online (Pay Now)",Manual:"Manual entries",Created:PST.Created,Failed:PST.Failed};
+ L.innerHTML=`<div class="pstat"><div><b>${rupee(tot)}</b><small>Total collected</small></div><div><b>${rupee(tot-man.reduce((s,x)=>s+(x.amount||0),0))}</b><small>Online (live payments)</small></div><div><b>${rupee(man.reduce((s,x)=>s+(x.amount||0),0))}</b><small>Manual entries (${man.length})</small></div><div><b>${all.filter(x=>x.status!="Paid").length}</b><small>Not completed or failed</small></div></div>
+ <div class="chips2">${["All","Online","Manual","Created","Failed"].map(s=>`<button type="button" data-pf="${s}" class="${PAYF==s?"on":""}">${lab[s]} (${cnt(s)})</button>`).join("")}</div>
+ ${shown.length?`<div class="ptw"><table class="ptbl"><thead><tr><th>Date</th><th>Customer</th><th>Purpose</th><th class="r">Amount</th><th>Status</th><th>Reference</th><th></th></tr></thead><tbody>${shown.map(x=>`<tr><td>${esc(fmtDate(x.paidAt||x.created))}</td><td><b>${esc(x.name)}</b><small>${esc(x.phone)}${x.email?" · "+esc(x.email):""}</small></td><td>${esc(x.purpose)}</td><td class="r"><b>${rupee(x.amount)}</b></td><td><span class="st st-${esc(x.status)}">${PST[x.status]||esc(x.status)}</span>${x.mode=="test"?` <span class="st st-test">Test</span>`:""}${isMan(x)?` <span class="st st-man">Manual</span>`:""}${x.method?`<small>${esc(x.method)}</small>`:""}</td><td>${x.ref?`<small class="mono">${esc(x.ref)}</small>`:""}<small class="mono">${esc(x.paymentId||"")}</small><small class="mono">${esc(x.receipt||"")}</small></td><td class="r">${isMan(x)?`<button type="button" class="ib2 del" data-pdel="${esc(x.id)}" title="Delete this manual entry" aria-label="Delete payment">${si("trash")}</button>`:""}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">${all.length?"No payments match.":"No payments yet. Online payments from “Pay Now” appear here, and so do payments you record against an invoice."}</div>`}`;
+ L.querySelectorAll("[data-pf]").forEach(b=>b.onclick=()=>{PAYF=b.dataset.pf;drawPays()});
+ L.querySelectorAll("[data-pdel]").forEach(b=>b.onclick=async()=>{const x=PAYS.find(y=>y.id==b.dataset.pdel);if(!x||!confirm(`Delete the ${rupee(x.amount)} ${x.method||""} payment for ${x.receipt||x.name}? The invoice balance and status are updated.`))return;
+  try{const r=await api("payments",{method:"DELETE",body:JSON.stringify({id:x.id})});PAYS=PAYS.filter(y=>y.id!=x.id);if(r.doc)putDoc(r.doc);drawPays();side();toast("Payment deleted."+(r.doc?` ${r.doc.no} is now ${r.doc.status}.`:""))}catch(err){toast(err.message,1)}})}
+function payCSV(){const rows=[["Date","Status","Mode","Name","Mobile","Email","Purpose","Amount (INR)","Method","Reference","Payment ID","Receipt","Order ID"]];
+ (PAYS||[]).forEach(x=>rows.push([fmtDate(x.paidAt||x.created),PST[x.status]||x.status,x.mode||"",x.name,x.phone,x.email||"",x.purpose,(x.amount/100).toFixed(2),x.method||"",x.ref||"",x.paymentId||"",x.receipt||"",x.id]));
  const cell=v=>{v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
  const csv="﻿"+rows.map(r=>r.map(cell).join(",")).join("\r\n"),u=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),l=document.createElement("a");
  l.href=u;l.download="payments-"+new Date().toISOString().slice(0,10)+".csv";document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000)}

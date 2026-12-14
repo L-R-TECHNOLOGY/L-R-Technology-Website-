@@ -89,3 +89,4 @@
 .crow .btn{flex:none}
 .crk{display:inline-flex!important;align-items:center;gap:8px;font-size:13.5px;font-weight:600;margin:0}
 .crk input{width:auto!important;margin:0}
+.cupd{display:block;color:var(--muted);font-size:12.5px;margin-top:6px}.cupd:empty{display:none}

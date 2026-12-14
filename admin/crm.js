@@ -22,8 +22,15 @@ const ago=d=>{const s=(Date.now()-new Date(d))/1e3;if(s<60)return "just now";if(
 let CLOAD=null;
 function crmLoad(force){if(CLOAD)return CLOAD;CLOAD=crmLoad1(force).finally(()=>CLOAD=null);return CLOAD}
 async function crmLoad1(force){
- try{const [a,m]=await Promise.all([!CRM||force?api("crm"):null,!CMSG||force?api("messaging"):null]);if(a)CRM=a.items||[];if(m)CMSG=m}catch(err){CRM=CRM||[];toast(err.message,1)}
- if($("#app").hidden||!DATA.team)return;side();if(cur=="crminbox"||(cur=="crm"&&!CC))crmRender()}
+ try{const [a,m]=await Promise.all([!CRM||force?api("crm"):null,!CMSG||force?api("messaging"):null]);if(a){CRM=a.items||[];CLAST=Date.now()}if(m)CMSG=m}catch(err){CRM=CRM||[];toast(err.message,1)}
+ if($("#app").hidden||!DATA.team)return;side();if(cur=="crminbox"||(cur=="crm"&&!CC))crmRender();crmStamp()}
+// Auto-refresh: every 10 minutes fetch the latest contacts, leads and messages, and redraw the open list
+// in place (search, filters and selections stay as they are).
+const CEVERY=10*60*1000;let CLAST=0;
+function crmStamp(){document.querySelectorAll(".cupd").forEach(e=>e.textContent=CLAST?"Updated "+new Date(CLAST).toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})+" · refreshes every 10 min":"")}
+async function crmPoll(){if(!TOKEN||$("#app").hidden||!DATA.team||CLOAD)return;
+ try{const [a,m]=await Promise.all([api("crm"),api("messaging")]);CRM=a.items||[];CMSG=m;CLAST=Date.now()}catch{return}
+ side();if(cur=="crminbox")drawInbox();else if(cur=="crm"){if(CC)refreshContact(CC);else drawCrm()}crmStamp()}
 function crmSide(){const u=unreadAll(),due=(CRM||[]).filter(dueOf).length,b=(k,ic,l,ct)=>`<button type="button" data-k="${k}" class="${cur==k?"on":""}">${si(ic)}${l}<span class="ct">${ct||""}</span></button>`;
  return `<div class="sg">CRM</div>`+b("crm","users","Customers &amp; leads",(CRM?CRM.length:"…")+(due?` <b class="nw" style="background:#f59e0b;color:#3a2600">${due} due</b>`:""))+b("crminbox","inbox","Inbox",u?`<b class="nw">${u} new</b>`:"")+b("msgset","gear","WhatsApp, SMS &amp; ads",CMSG?((CMSG.wa.enabled?"WA ":"")+(CMSG.sms.enabled?"SMS ":"")+(CMSG.meta&&CMSG.meta.enabled?"Ads":"")).trim()||"Off":"")+`<hr>`}
 function crmLeave(){if(CDIRTY&&!confirm("Leave this contact without saving your changes?"))return false;CDIRTY=false;CC=null;CSEL=new Set();return true}
@@ -32,12 +39,14 @@ function crmRender(){
  if(cur=="crminbox"){renderInbox();return true}
  if(cur=="msgset"){renderMsgSet();return true}
  return false}
-// Every 45 s, pick up new WhatsApp messages and enquiries (an open contact only refreshes its timeline).
-clearInterval(CPOLL);CPOLL=setInterval(()=>{if(!TOKEN||document.hidden||$("#app").hidden||!DATA.team||!["crm","crminbox"].includes(cur))return;if(cur=="crm"&&CC)refreshContact(CC);else crmLoad(true)},45000);
+// Every 10 minutes (and when you come back to this tab after 10 minutes away), pick up new leads,
+// enquiries and WhatsApp messages. An open contact only refreshes its timeline.
+clearInterval(CPOLL);CPOLL=setInterval(()=>{if(!document.hidden)crmPoll()},CEVERY);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&CLAST&&Date.now()-CLAST>=CEVERY)crmPoll()});
 
 /* ---------- List and board ---------- */
 function renderCrm(){const p=$("#pane");
- p.innerHTML=`<div class="ph"><div><h2>Customers &amp; leads</h2><p>Every enquiry, lead and customer in one place: pipeline, follow-ups, notes and WhatsApp / SMS history.</p></div>
+ p.innerHTML=`<div class="ph"><div><h2>Customers &amp; leads</h2><p>Every enquiry, lead and customer in one place: pipeline, follow-ups, notes and WhatsApp / SMS history.</p><small class="cupd"></small></div>
  <div class="tools"><input type="search" id="cq" placeholder="Search name, phone, company, tag…" value="${esc(CQ)}"><span class="cvt"><button type="button" data-cv="list" class="${CVIEW=="list"?"on":""}" title="List">${si("list")}</button><button type="button" data-cv="board" class="${CVIEW=="board"?"on":""}" title="Pipeline board">${si("board")}</button></span><button class="btn b4 sm2" type="button" id="cmeta" title="Get the latest leads from your Facebook and Instagram lead forms">${si("download")} Fetch ad leads</button><button class="btn b4 sm2" type="button" id="cimp">Import enquiries &amp; clients</button><button class="btn b3 sm" type="button" id="cadd">${si("plus")} Add contact</button></div></div>
  <div id="cbody"><div class="empty">Loading…</div></div>`;
  $("#cq").oninput=e=>{CQ=e.target.value;drawCrm()};
@@ -45,7 +54,7 @@ function renderCrm(){const p=$("#pane");
  $("#cadd").onclick=()=>contactDialog();
  $("#cimp").onclick=async e=>{const b=e.target;b.disabled=true;b.textContent="Importing…";try{const r=await api("crm-import",{method:"POST",body:"{}"});toast(r.added?`Imported ${r.added} new contact${r.added>1?"s":""}.`:"Everyone is already in the CRM.");await crmLoad(true)}catch(err){toast(err.message,1)}finally{b.disabled=false;b.textContent="Import enquiries & clients"}};
  $("#cmeta").onclick=e=>metaSync(e.currentTarget,()=>drawCrm());
- if(!CRM){crmLoad();return}drawCrm()}
+ crmStamp();if(!CRM){crmLoad();return}drawCrm()}
 async function metaSync(b,done){if(!(CMSG&&CMSG.meta&&CMSG.meta.hasPageToken)){if(confirm("Facebook & Instagram lead ads are not connected yet. Open the settings to connect your Facebook Page?")){if(!crmLeave())return;cur="msgset";side();render()}return}
  const t=b.innerHTML;b.disabled=true;b.textContent="Fetching leads…";
  try{const r=await api("meta-sync",{method:"POST",body:"{}"});toast(r.new||r.updated?`${r.new} new lead${r.new==1?"":"s"}${r.updated?`, ${r.updated} added to existing contacts`:""} from ${r.forms} form${r.forms==1?"":"s"}.`:`No new leads (${r.forms} form${r.forms==1?"":"s"} checked).`);await crmLoad(true);done&&done()}
@@ -89,7 +98,7 @@ function contactDialog(){const d=document.createElement("dialog");d.className="c
  d.innerHTML=`<form method="dialog" class="cdf" novalidate><h3>Add contact</h3><div class="dg">${cfields({stage:"Lead",source:"Phone call"})}<label class="f">Notes<textarea name="notes" rows="2"></textarea></label></div><div class="msg" id="cdm"></div><div class="acts"><button class="btn b3 sm" value="save">Save contact</button><button class="btn b4 sm" value="cancel" formnovalidate>Cancel</button></div></form>`;
  document.body.appendChild(d);d.showModal();d.querySelector("[name=name]").focus();d.onclose=()=>d.remove();
  d.querySelector("form").onsubmit=async e=>{if(e.submitter&&e.submitter.value=="cancel")return;e.preventDefault();const o=collect(d),m=d.querySelector("#cdm");m.className="msg";
-  try{const r=await api("crm",{method:"POST",body:JSON.stringify({contact:o})});CRM.unshift(r.item);d.close();toast("Contact added.");openContact(r.item.id)}
+  try{const r=await api("crm",{method:"POST",body:JSON.stringify({contact:o})});CRM.unshift(r.item);d.close();toast(r.item.name+" added.");side();if(cur=="crm"&&!CC)drawCrm()}
   catch(err){m.className="msg bad";m.textContent=err.message}}}
 
 /* ---------- One contact ---------- */
@@ -105,7 +114,7 @@ function renderContact(){const p=$("#pane"),c=(CRM||[]).find(x=>x.id==CC);if(!c)
  $("#cback").onclick=()=>{if(!crmLeave())return;renderCrm()};
  const f=$("#cform");f.oninput=()=>CDIRTY=true;
  f.onsubmit=async e=>{e.preventDefault();const o=collect(f);o.optOut=f.querySelector("[name=optOut]").checked;const m=$("#cfm");m.className="msg";
-  try{const r=await api("crm",{method:"PUT",body:JSON.stringify({id:c.id,contact:o})});Object.assign(c,r.item);CDIRTY=false;toast("Saved.");renderContact()}catch(err){m.className="msg bad";m.textContent=err.message}};
+  try{const r=await api("crm",{method:"PUT",body:JSON.stringify({id:c.id,contact:o})});Object.assign(c,r.item);CDIRTY=false;toast(c.name+" saved.");CC=null;side();renderCrm();scrollTo(0,0)}catch(err){m.className="msg bad";m.textContent=err.message}};
  $("#cdel").onclick=async()=>{if(!confirm(`Delete ${c.name} and their whole history from the CRM? Quotations and invoices are not affected.`))return;try{await api("crm",{method:"DELETE",body:JSON.stringify({id:c.id})});CRM=CRM.filter(x=>x.id!=c.id);CDIRTY=false;CC=null;toast("Contact deleted.");side();renderCrm()}catch(err){toast(err.message,1)}};
  $("#cquote").onclick=async()=>{if(!crmLeave())return;await loadBill().catch(()=>({}));DED=blankDoc("quotation");Object.assign(DED.client,{name:c.name,company:c.company,phone:c.phone,email:c.email,address:c.address,gstin:c.gstin});cur="quotes";side();renderDocEditor();scrollTo(0,0)};
  p.querySelectorAll("[data-ct]").forEach(b=>b.onclick=()=>{CTAB=b.dataset.ct;p.querySelectorAll("[data-ct]").forEach(x=>x.classList.toggle("on",x==b));drawComposer(c)});
@@ -166,9 +175,9 @@ function msgDialog(ids){const d=document.createElement("dialog");d.className="cd
 
 /* ---------- Inbox ---------- */
 function renderInbox(){const p=$("#pane");
- p.innerHTML=`<div class="ph"><div><h2>Inbox</h2><p>WhatsApp messages, website enquiries and SMS, newest first. Incoming WhatsApp messages appear here once the webhook is connected.</p></div><div class="tools"><button class="btn b4 sm2" type="button" id="irf">Refresh</button></div></div><div id="ibody"><div class="empty">Loading…</div></div>`;
+ p.innerHTML=`<div class="ph"><div><h2>Inbox</h2><p>WhatsApp messages, website enquiries and SMS, newest first. Incoming WhatsApp messages appear here once the webhook is connected.</p><small class="cupd"></small></div><div class="tools"><button class="btn b4 sm2" type="button" id="irf">Refresh</button></div></div><div id="ibody"><div class="empty">Loading…</div></div>`;
  $("#irf").onclick=async()=>{$("#ibody").innerHTML=`<div class="empty">Loading…</div>`;await crmLoad(true);drawInbox()};
- if(!CRM){crmLoad();return}drawInbox()}
+ crmStamp();if(!CRM){crmLoad();return}drawInbox()}
 function drawInbox(){const el=$("#ibody");if(!el)return;
  const rows=(CRM||[]).map(c=>({c,a:[...(c.acts||[])].reverse().find(a=>/^(wa|sms)-|^enquiry$/.test(a.k))})).filter(x=>x.a).sort((x,y)=>String(y.a.at).localeCompare(String(x.a.at)));
  el.innerHTML=rows.length?`<div class="cinbox">${rows.map(({c,a})=>`<button type="button" class="cib${c.unread?" un":""}" data-copen="${c.id}"><span class="cav" style="--c:${CCOL[c.stage]}">${esc((c.name||"?").trim()[0]||"?").toUpperCase()}</span><span class="cim"><b>${esc(c.name)}${c.unread?` <i class="cun">${c.unread}</i>`:""}</b><small>${a.k=="wa-in"?"":a.k=="enquiry"?"Enquiry: ":"You: "}${esc(String(a.t).slice(0,110))}</small></span><span class="cit">${esc(ago(a.at))}<small>${(KIND[a.k]||["",""])[0]}</small></span></button>`).join("")}</div>`
