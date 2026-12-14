@@ -246,7 +246,7 @@ export default async (req, context) => {
   if (action.startsWith("crm") || action.startsWith("messaging") || action === "meta-sync") return handleCrm(req, action);
 
   // Manual payments (cash, UPI, bank transfer, cheque…) recorded against an invoice.
-  if (action === "payments" && (req.method === "POST" || req.method === "DELETE")) {
+  if (action === "payments" && (req.method === "POST" || req.method === "DELETE" || req.method === "PUT")) {
     const b = await req.json().catch(() => ({}));
     const ps = payStore(), ds = docStore();
     const settle = (doc) => {
@@ -284,9 +284,28 @@ export default async (req, context) => {
       return json({ payment: rec, doc });
     }
     const pid = String(b.id || "");
-    if (!/^man_[A-Za-z0-9_-]{6,30}$/.test(pid)) return json({ error: "Only manual payments can be deleted here." }, 400);
+    if (!/^man_[A-Za-z0-9_-]{6,30}$/.test(pid)) return json({ error: "Only manual payments can be changed here." }, 400);
     const rec = await ps.get(pid, { type: "json" });
     if (!rec) return json({ error: "Payment not found." }, 404);
+    if (req.method === "PUT") {
+      // Edit a manual payment: amount, method, reference, date. The invoice moves by the difference.
+      const rupees = Math.round(Number(b.amount) * 100) / 100;
+      if (!Number.isFinite(rupees) || rupees <= 0 || rupees > 1e8) return json({ error: "Enter the amount received." }, 400);
+      const method = MANUAL_METHODS.includes(b.method) ? b.method : "";
+      if (!method) return json({ error: "Choose how the payment was received." }, 400);
+      const date = /^\d{4}-\d{2}-\d{2}$/.test(String(b.date || "")) ? String(b.date) : "";
+      const newAmt = Math.round(rupees * 100), diff = (newAmt - rec.amount) / 100;
+      Object.assign(rec, { amount: newAmt, method, ref: String(b.ref ?? rec.ref ?? "").trim().slice(0, 120), edited: new Date().toISOString() });
+      if (date && date !== String(rec.paidAt || "").slice(0, 10)) rec.paidAt = new Date(date + "T12:00:00+05:30").toISOString();
+      await ps.setJSON(pid, rec);
+      let doc = rec.docId ? await ds.get(rec.docId, { type: "json" }) : null;
+      if (doc && !doc.deleted) {
+        doc.received = (Number(doc.received) || 0) + diff;
+        settle(doc);
+        await ds.setJSON(doc.id, doc);
+      } else doc = null;
+      return json({ payment: rec, doc });
+    }
     await ps.delete(pid);
     let doc = rec.docId ? await ds.get(rec.docId, { type: "json" }) : null;
     if (doc && !doc.deleted) {

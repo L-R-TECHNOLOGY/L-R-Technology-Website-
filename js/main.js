@@ -250,18 +250,43 @@ function formDialog(form,small,headFn,opts={}){const d=document.createElement("d
 
 /* ---------- Pay Now (Razorpay) ---------- */
 {const f=document.createElement("form");f.id="payf";f.noValidate=true;document.body.appendChild(f);
- f.innerHTML=[["name","Full name","text",1],["phone","Mobile number","tel",1],["email","Email address (for the receipt)","email",0],["amount","Amount (₹)","number",1]].map(fld).join("")+fld(["purpose","Payment for (invoice number, service or plan)","text",1,1])+HP+
+ const QUICK=[1000,5000,10000,25000];
+ f.innerHTML=`<div class="f pstep" aria-label="Payment steps"><span class="on" data-st="1"><b>1</b>Your details</span><i></i><span data-st="2"><b>2</b>Pay securely</span><i></i><span data-st="3"><b>3</b>Receipt</span></div>`+
+  [["name","Full name","text",1],["phone","Mobile number","tel",1]].map(fld).join("")+fld(["email","Email address (for the receipt)","email",0,1])+
+  `<label class="f pamtl">Amount to pay (₹)<span class="pamt"><span aria-hidden="true">₹</span><input name="amount" type="number" data-l="Amount" required placeholder="0.00"></span></label>
+  <div class="f pqk" role="group" aria-label="Quick amounts">${QUICK.map(v=>`<button type="button" data-q="${v}">₹${v.toLocaleString("en-IN")}</button>`).join("")}</div>`+
+  fld(["purpose","Payment for (invoice number, service or plan)","text",1,1])+HP+
   cons("I confirm these details are correct and agree to pay L R Technology Services Pvt. Ltd. this amount.")+
-  `<div class="f cta"><button class="btn b1" type="submit">${I("lock")} Pay securely</button></div><div class="ok"></div><p class="f paynote">${I("shield")} Payments are processed securely by Razorpay. UPI, cards, net banking and wallets are accepted. We never see your card or bank details.</p>`;
+  `<div class="f cta"><button class="btn b1 pbtn" type="submit">${I("lock")} <span>Pay securely</span></button></div><div class="ok"></div><p class="f paynote">${I("shield")} Your payment is processed by Razorpay. We never see or store your card, UPI PIN or bank details.</p>`;
  const amt=f.querySelector("[name=amount]");amt.min="1";amt.step="0.01";amt.inputMode="decimal";
+ const pur=f.querySelector("[name=purpose]");
  // Ask the server every time until payments are confirmed on (a failed check is not remembered).
  let CFG=null;const cfg=async()=>{if(CFG&&CFG.enabled)return CFG;const c=await fetch("/api/pay/config?v=2",{cache:"no-store"}).then(r=>r.json()).catch(()=>({enabled:false}));if(c.enabled)CFG=c;return c};
  const fmt=v=>"₹"+Number(v).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
- const openPay=formDialog(f,"Secure online payment",()=>{const v=+amt.value;return ["Pay L R Technology",`<div class="jm"><span>${I("shield")} Secured by Razorpay</span>${v>0?`<span>${fmt(v)}</span>`:""}</div>`]});
- amt.addEventListener("input",()=>{const s=f.closest("dialog").querySelector(".jdmeta .jm");if(s){const v=+amt.value;s.innerHTML=`<span>${I("shield")} Secured by Razorpay</span>${v>0?`<span>${fmt(v)}</span>`:""}`}});
- const msg=(t,good)=>{const m=f.querySelector(".ok");m.style.display="block";m.style.color=good?"":"#ef4444";m.style.background=good?"":"#ef44441a";m.innerHTML=t};
+ const openPay=formDialog(f,"Secure online payment",()=>["Pay L R Technology",""]);
+ // Summary panel beside the form: who you pay, the amount, what it is for, and why it is safe.
+ const dlg=f.closest("dialog");dlg.classList.add("payd");
+ const sum=document.createElement("aside");sum.className="psum";
+ sum.innerHTML=`<div class="pbrand"><img src="/assets/logo-mark.svg" alt="" width="44" height="41"><div><b>L R Technology Services Pvt. Ltd.</b><small>Sharing Your Vision</small></div></div>
+  <div class="ptot"><small>Amount payable</small><strong id="psAmt">₹0.00</strong><span id="psFor">Enter the amount and what it is for.</span></div>
+  <ul class="ptrust"><li>${I("check")} UPI, cards, net banking and wallets</li><li>${I("lock")} Encrypted checkout by Razorpay</li><li>${I("file")} Instant receipt with a payment reference</li></ul>
+  <div class="phelp">${I("headset")}<span>Need help? Call <a href="tel:+919439498790">+91 94394 98790</a></span></div>
+  <div class="prz">Secured by <b>Razorpay</b></div>`;
+ const wrap=document.createElement("div");wrap.className="pwrap";dlg.insertBefore(wrap,f);wrap.append(sum,f);
+ const paint=()=>{const v=+amt.value,ok=v>0,t=pur.value.trim();
+  sum.querySelector("#psAmt").textContent=fmt(ok?v:0);sum.querySelector("#psFor").textContent=t?"For: "+t:"Enter the amount and what it is for.";
+  f.querySelector(".pbtn span").textContent=ok?`Pay ${fmt(v)} securely`:"Pay securely";
+  f.querySelectorAll("[data-q]").forEach(b=>b.classList.toggle("on",+b.dataset.q==v))};
+ amt.addEventListener("input",paint);pur.addEventListener("input",paint);
+ f.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{amt.value=b.dataset.q;paint();amt.focus()});
+ const step=n=>f.querySelectorAll("[data-st]").forEach(s=>{s.classList.toggle("on",+s.dataset.st==n);s.classList.toggle("done",+s.dataset.st<n)});
+ // After a successful payment the form shows the receipt; reopening starts a fresh payment.
+ let paid=false;const reset=()=>{if(!paid)return;paid=false;f.reset();f.classList.remove("pdone");f.querySelectorAll("label,.cta,.pqk").forEach(x=>x.hidden=false);step(1);paint()};
+ dlg.addEventListener("close",()=>{if(paid)setTimeout(reset,300)});
+ const msg=(t,good)=>{const m=f.querySelector(".ok");m.className="ok";m.style.display="block";m.style.color=good?"":"#ef4444";m.style.background=good?"":"#ef44441a";m.innerHTML=t};
  const loadRzp=()=>window.Razorpay?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://checkout.razorpay.com/v1/checkout.js";s.onload=res;s.onerror=()=>rej(new Error("Could not load the payment window. Check your internet connection and try again."));document.head.appendChild(s)});
- const show=async()=>{const p=new URLSearchParams(location.search);if(p.get("amount")&&!amt.value)amt.value=p.get("amount");const pf=f.querySelector("[name=purpose]");if(p.get("for")&&!pf.value)pf.value=p.get("for");
+ const show=async()=>{reset();const p=new URLSearchParams(location.search);if(p.get("amount")&&!amt.value)amt.value=p.get("amount");if(p.get("for")&&!pur.value)pur.value=p.get("for");
+  f.querySelector(".pqk").hidden=!!p.get("doc");step(1);paint();
   openPay();const c=await cfg();const btn=f.querySelector("[type=submit]");
   if(!c.enabled){btn.disabled=true;msg(`Online payment is not available right now. Please contact us on <a href="tel:+919439498790">+91 94394 98790</a> or <a href="#contact">send us a message</a>.`)}
   else{btn.disabled=false;f.querySelector(".ok").style.display="none";amt.min=c.min;amt.max=c.max;if(c.mode=="test")msg("Test mode: no real money will be charged.",true)}};
@@ -275,12 +300,20 @@ function formDialog(form,small,headFn,opts={}){const d=document.createElement("d
   try{await loadRzp();
    const r=await fetch("/api/pay/order",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:d.name,phone:d.phone,email:d.email,amount:v,purpose:d.purpose,hp:d.hp,docId:new URLSearchParams(location.search).get("doc")||""})});const o=await r.json();if(!r.ok)throw new Error(o.error||"Could not start the payment.");
    let failText="";await new Promise((res)=>{const rz=new Razorpay({key:o.keyId,order_id:o.orderId,amount:o.amount,currency:o.currency,name:o.name,description:d.purpose.slice(0,250),image:location.origin+"/assets/logo-mark.svg",prefill:{name:d.name,contact:d.phone,email:d.email},notes:{purpose:d.purpose.slice(0,250)},theme:{color:"#2563eb"},
-     handler:async resp=>{openPay();msg("Confirming your payment…",true);try{const vr=await fetch("/api/pay/verify",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({order_id:resp.razorpay_order_id,payment_id:resp.razorpay_payment_id,signature:resp.razorpay_signature})});const vd=await vr.json();if(!vr.ok)throw new Error(vd.error);
-       f.querySelectorAll("label,.cta").forEach(x=>x.hidden=true);msg(`<b style="font-size:17px">Payment successful. Thank you!</b><br>Amount: <b>${fmt(vd.amount/100)}</b><br>For: ${esc(vd.purpose)}<br>Payment reference: <b>${esc(vd.paymentId)}</b><br>Receipt number: <b>${esc(vd.receipt)}</b><br><small>Please keep the payment reference for your records.</small>`,true)}
-      catch(err){msg(esc(err.message||"We could not confirm this payment. If money was deducted, please contact us with your payment reference: "+resp.razorpay_payment_id))}res()},
-     modal:{ondismiss:()=>{openPay();fetch("/api/pay/failed",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({order_id:o.orderId,reason:"Closed by customer"})});msg(failText?"Payment failed: "+esc(failText)+". You can try again.":"Payment was not completed. You can try again.");res()}}});
+     handler:async resp=>{openPay();step(3);msg("Confirming your payment…",true);try{const vr=await fetch("/api/pay/verify",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({order_id:resp.razorpay_order_id,payment_id:resp.razorpay_payment_id,signature:resp.razorpay_signature})});const vd=await vr.json();if(!vr.ok)throw new Error(vd.error);
+       paid=true;f.classList.add("pdone");f.querySelectorAll("label,.cta,.pqk").forEach(x=>x.hidden=true);
+       const when=new Date().toLocaleString("en-IN",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"});
+       msg(`<div class="prc"><div class="prc-ok">${I("check")}</div><h4>Payment successful</h4><p>Thank you, ${esc(d.name)}. Your payment to L R Technology is complete.</p>
+        <dl><dt>Amount paid</dt><dd><b>${fmt(vd.amount/100)}</b></dd><dt>For</dt><dd>${esc(vd.purpose)}</dd><dt>Payment reference</dt><dd class="mono">${esc(vd.paymentId)}</dd><dt>Receipt number</dt><dd class="mono">${esc(vd.receipt)}</dd><dt>Date</dt><dd>${esc(when)}</dd></dl>
+        <small>Please keep the payment reference for your records.</small>
+        <div class="prc-a"><button type="button" class="btn b4 sm" data-copy="${esc(vd.paymentId)}">Copy reference</button><button type="button" class="btn b1 sm" data-done>Done</button></div></div>`,true);
+       const m=f.querySelector(".ok");m.classList.add("okrc");m.style.background="";m.style.color="";
+       m.querySelector("[data-copy]").onclick=e=>{const b=e.currentTarget;navigator.clipboard.writeText(b.dataset.copy).then(()=>{b.textContent="Copied ✓"},()=>prompt("Copy your payment reference:",b.dataset.copy))};
+       m.querySelector("[data-done]").onclick=()=>dlg.close()}
+      catch(err){step(1);msg(esc(err.message||"We could not confirm this payment. If money was deducted, please contact us with your payment reference: "+resp.razorpay_payment_id))}res()},
+     modal:{ondismiss:()=>{openPay();step(1);fetch("/api/pay/failed",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({order_id:o.orderId,reason:"Closed by customer"})});msg(failText?"Payment failed: "+esc(failText)+". You can try again.":"Payment was not completed. You can try again.");res()}}});
     rz.on("payment.failed",x=>{failText=x.error&&x.error.description||""});
-    document.querySelectorAll("dialog.jdlg[open]").forEach(dl=>dl.close());rz.open()})}
+    step(2);document.querySelectorAll("dialog.jdlg[open]").forEach(dl=>dl.close());rz.open()})}
   catch(err){msg(esc(err.message))}finally{btn.disabled=false;btn.innerHTML=label}})}
 /* ---------- Routing: Election and Career are their own pages ---------- */
 const PG={"#openings":"openings","#vform":"openings","#internship":"internship","#apply":"apply","#iform":"apply","#idom":"apply","#verify":"verify","#partner":"partner","#pform":"partner"};

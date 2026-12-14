@@ -509,6 +509,78 @@ nav#nv a.el.pay:hover{background:#f59e0b;color:#2a1700}
 .paynote{display:flex;gap:8px;align-items:flex-start;margin:0;font-size:12.5px;color:var(--muted)}
 .paynote .i{flex:none;color:var(--green);font-size:16px;margin-top:1px}
 #payf .ok a{color:var(--blue);font-weight:700}
+/* ---------- Pay Now window (redesign): summary panel + form ---------- */
+.jdlg.payd{width:min(960px,calc(100vw - 24px))}
+.payd .jdh{background:var(--card);color:var(--text);border-bottom:1px solid var(--line);padding:18px 26px 14px}
+.payd .jdh small{color:var(--green);opacity:1;display:inline-flex;align-items:center;gap:6px}
+.payd .jdh small::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px #10b98126}
+.payd .jdh h3{margin:4px 0 0;font-size:22px}
+.payd .jdmeta:empty{display:none}
+.payd .jx{background:var(--soft);color:var(--text)}
+.payd .jx:hover{background:var(--line)}
+.pwrap{display:grid;grid-template-columns:320px 1fr;align-items:stretch}
+.psum{display:flex;flex-direction:column;gap:20px;padding:26px 24px;background:radial-gradient(120% 70% at 0% 0%,#2f5fc455,transparent 60%),linear-gradient(165deg,#0a1a3b,#10265a 62%,#0b3550);color:#dbe6ff}
+.pbrand{display:flex;align-items:center;gap:12px}
+.pbrand img{width:44px;height:41px;padding:4px 5px;border-radius:12px;background:#fff;flex:none}
+.pbrand b{display:block;color:#fff;font-size:14.5px;line-height:1.3}
+.pbrand small{font-size:12px;color:#9fb6e8;letter-spacing:.04em}
+.ptot{padding:18px;border-radius:18px;background:#ffffff12;border:1px solid #ffffff22}
+.ptot small{display:block;font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#9fb6e8}
+.ptot strong{display:block;margin:6px 0 6px;font-size:34px;line-height:1.1;color:#fff;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ptot span{display:block;font-size:13.5px;color:#c9d7f5;overflow-wrap:anywhere}
+.ptrust{list-style:none;margin:0;padding:0;display:grid;gap:11px;font-size:13.5px}
+.ptrust li{display:flex;gap:10px;align-items:flex-start}
+.ptrust .i{flex:none;font-size:17px;color:#4ade80;margin-top:1px}
+.phelp{display:flex;gap:10px;align-items:center;font-size:13.5px;margin-top:auto;padding-top:16px;border-top:1px solid #ffffff1f}
+.phelp .i{font-size:18px;color:#7dd3fc;flex:none}
+.phelp a{color:#fff;font-weight:700;text-decoration:none;white-space:nowrap}
+.phelp a:hover{text-decoration:underline}
+.prz{font-size:12px;color:#9fb6e8}.prz b{color:#fff;font-style:italic;letter-spacing:.01em}
+.payd #payf{gap:14px 16px;align-content:start}
+.pstep{display:flex;align-items:center;gap:10px;margin-bottom:4px;font-size:13px;font-weight:700;color:var(--muted)}
+.pstep span{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.pstep b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);font-size:12px;background:var(--card)}
+.pstep span.on{color:var(--text)}.pstep span.on b{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 0 0 4px #2563eb26}
+.pstep span.done b{background:var(--green);border-color:var(--green);color:#fff}
+.pstep i{flex:1;height:2px;min-width:12px;border-radius:2px;background:var(--line)}
+.pamt{position:relative;display:block}
+.pamt>span{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:24px;font-weight:800;color:var(--muted);pointer-events:none}
+.pamt input{padding:14px 16px 14px 42px;font-size:26px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.pamt input::-webkit-outer-spin-button,.pamt input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.pamt input{-moz-appearance:textfield;appearance:textfield}
+.pqk{display:flex;flex-wrap:wrap;gap:8px;margin-top:-6px}
+.pqk button{padding:7px 13px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--text);font:700 13px inherit;font-family:inherit;cursor:pointer;transition:border-color .2s,background .2s}
+.pqk button:hover{border-color:var(--blue);color:var(--blue)}
+.pqk button.on{border-color:var(--blue);background:var(--blue);color:#fff}
+#payf [hidden]{display:none!important}
+.pbtn{width:100%;padding:16px 24px;font-size:16px}
+.pbtn:hover .i{transform:none}
+#payf.pdone .pstep,#payf.pdone .paynote{display:none}
+#payf .ok.okrc{padding:0;background:none;color:var(--text)}
+.prc{display:grid;justify-items:center;text-align:center;gap:6px;padding:8px 4px 4px}
+.prc-ok{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#4ade80,#16a34a);color:#fff;font-size:34px;box-shadow:0 14px 30px -12px #16a34a}
+.prc-ok .i{stroke-width:2.6}
+.prc h4{margin:10px 0 0;font-size:22px}
+.prc>p{margin:0;color:var(--muted);font-weight:500}
+.prc dl{width:100%;display:grid;grid-template-columns:auto 1fr;gap:10px 18px;margin:14px 0 6px;padding:16px 18px;border-radius:16px;border:1px solid var(--line);background:var(--alt);text-align:left;font-size:14px}
+.prc dt{color:var(--muted);font-weight:600}
+.prc dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.prc dd.mono{font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.prc>small{color:var(--muted);font-weight:500}
+.prc-a{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+@media(max-width:820px){
+  .pwrap{grid-template-columns:1fr}
+  .psum{gap:14px;padding:18px}
+  .ptrust,.prz{display:none}
+  .phelp{margin-top:0;padding-top:12px}
+  .ptot{padding:14px 16px}.ptot strong{font-size:28px}
+  .payd .jdh{padding:14px 18px 12px}
+}
+@media(max-width:520px){
+  .pstep{font-size:0;gap:8px}.pstep b{font-size:12px}
+  .payd #payf{grid-template-columns:1fr}
+  .prc dl{grid-template-columns:1fr;gap:2px}.prc dd{text-align:left;margin-bottom:8px}
+}
 nav#nv a{white-space:nowrap}
 @media(min-width:961px) and (max-width:1320px){nav#nv a{padding:8px 7px;font-size:13.5px}nav#nv a.el,nav#nv a.al{margin-left:5px;padding:6px 10px}}
 @media(min-width:961px) and (max-width:1080px){nav#nv a{padding:8px 6px;font-size:13px}nav#nv a.el{padding:6px 9px}nav#nv a.al{font-size:0;gap:0;padding:8px 10px}nav#nv a.al .i{font-size:16px}}

@@ -60,7 +60,7 @@ async function docPreview(d,mode){await Promise.all([loadMailCfg(),loadBill().ca
   if(go=="back"){dl.close();return}
   if(mode=="new"){dl.close();return saveDoc({confirmed:true,sendMail:go=="send"})}
   b.disabled=true;b.textContent="Sending…";
-  try{const r=await api("docs",{method:"POST",body:JSON.stringify({id:d.id,action:"mail"})});const i=DOCS.findIndex(x=>x.id==d.id);if(i>=0)DOCS[i]=r.doc;DED=JSON.parse(JSON.stringify(r.doc));dl.close();renderDocEditor();toast("Emailed "+d.no+" to "+em+".")}
+  try{const r=await api("docs",{method:"POST",body:JSON.stringify({id:d.id,action:"mail"})});const i=DOCS.findIndex(x=>x.id==d.id);if(i>=0)DOCS[i]=r.doc;DED=null;dl.close();render();scrollTo(0,0);toast("Emailed "+d.no+" to "+em+".")}
   catch(err){toast(err.message,1);b.disabled=false;b.textContent="Send to "+em}})}
 
 /* ---------- Certificates: preview, then generate (save) and email ---------- */

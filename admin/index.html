@@ -15,18 +15,60 @@ body{background:var(--alt);min-height:100vh}
 [hidden]{display:none!important}
 .si{display:inline-flex;width:1em;height:1em}
 .si svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-/* Login */
-#login{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(800px 420px at 85% 0,#2563eb66,transparent),radial-gradient(600px 360px at 0 100%,#06b6d440,transparent),var(--navy)}
-.lgc{width:100%;max-width:420px;background:var(--card);border-radius:26px;padding:34px 32px;box-shadow:0 40px 80px -24px #000c}
-.lgc .lg{display:block;width:170px;margin:0 auto 18px}
-.lgc h1{font-size:24px;text-align:center;margin:0 0 4px;letter-spacing:-.02em}
-.lgc>p{text-align:center;color:var(--muted);margin:0 0 22px;font-size:14.5px}
-.lgc form{box-shadow:none;border:0;padding:0;grid-template-columns:1fr;background:none}
-.pw{position:relative}.pw input{padding-right:70px}
-.pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:var(--soft);color:var(--blue);font:700 12px inherit;font-family:inherit;padding:6px 10px;border-radius:8px;cursor:pointer}
+/* Click loader: a spinner on the button that started the work, plus a top progress bar */
+#pbar{position:fixed;left:0;top:0;height:3px;width:0;z-index:9999;background:linear-gradient(90deg,#22d3ee,#2563eb,#7c3aed,#22d3ee);background-size:200% 100%;box-shadow:0 0 10px #2563eb99;opacity:0;transition:width .4s ease,opacity .3s;animation:pbm 1.2s linear infinite;pointer-events:none}
+#pbar.on{opacity:1}
+@keyframes pbm{to{background-position:-200% 0}}
+.ld{pointer-events:none;cursor:progress!important;position:relative}
+.ld:not(.ib2):not(.mt)::before{content:"";flex:none;display:inline-block;width:1em;height:1em;margin-right:2px;border-radius:50%;border:2.2px solid color-mix(in srgb,currentColor 25%,transparent);border-top-color:currentColor;animation:spn .65s linear infinite;vertical-align:-2px}
+.btn.ld,button.ld{filter:saturate(.9);opacity:.92}
+.ib2.ld>*,.mt.ld>*{visibility:hidden}
+.ib2.ld::after,.mt.ld::after{content:"";position:absolute;inset:0;margin:auto;width:15px;height:15px;border-radius:50%;border:2.2px solid color-mix(in srgb,currentColor 25%,transparent);border-top-color:currentColor;animation:spn .65s linear infinite}
+@keyframes spn{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.ld::before,.ld::after{animation-duration:1.6s}#pbar{animation:none}}
+/* Login (redesign) */
+#login{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(900px 480px at 90% -10%,#2563eb55,transparent),radial-gradient(700px 420px at -10% 110%,#06b6d438,transparent),var(--navy)}
+.lgw{width:100%;max-width:980px;display:grid;grid-template-columns:1.05fr 1fr;border-radius:28px;overflow:hidden;background:var(--card);box-shadow:0 50px 100px -30px #000d,0 0 0 1px #ffffff14;animation:lgIn .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes lgIn{from{opacity:0;transform:translateY(16px) scale(.985)}}
+.lgb{position:relative;overflow:hidden;padding:44px 40px;color:#eaf0ff;display:flex;flex-direction:column;gap:22px;background:linear-gradient(150deg,#1d4ed8 0%,#10265a 55%,#0a1a3b 100%)}
+.lgb::before,.lgb::after{content:"";position:absolute;border-radius:50%;filter:blur(2px);pointer-events:none}
+.lgb::before{width:340px;height:340px;right:-120px;top:-120px;background:radial-gradient(circle,#22d3ee55,transparent 65%)}
+.lgb::after{width:300px;height:300px;left:-110px;bottom:-130px;background:radial-gradient(circle,#4ade8040,transparent 65%)}
+.lgb .lgm{display:flex;align-items:center;gap:12px;position:relative}
+.lgb .lgm img{width:48px;height:48px;background:#fff;border-radius:14px;padding:7px;box-shadow:0 10px 24px -10px #000}
+.lgb .lgm b{font-size:18px;letter-spacing:.02em;display:block}.lgb .lgm small{display:block;color:#bcd0ff;font-size:12.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.lgb h2{font-size:30px;line-height:1.15;margin:12px 0 0;letter-spacing:-.02em;color:#fff;position:relative}
+.lgb h2 span{background:linear-gradient(90deg,#67e8f9,#4ade80);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lgb>p{margin:0;color:#c7d5f5;font-size:15px;line-height:1.6;position:relative}
+.lgb ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:12px;position:relative}
+.lgb li{display:flex;align-items:center;gap:12px;font-size:14.5px;font-weight:600;color:#e2eaff}
+.lgb li i{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#ffffff17;border:1px solid #ffffff22;color:#67e8f9;font-style:normal}
+.lgb li i svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lgb .lgf{margin-top:auto;font-size:12.5px;color:#9fb4e6;position:relative;display:flex;align-items:center;gap:8px}
+.lgb .lgf::before{content:"";width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 4px #4ade8033}
+.lgc{padding:46px 44px;display:flex;flex-direction:column;justify-content:center}
+.lgc .lg{display:block;width:150px;margin:0 0 22px}
+.lgc h1{font-size:27px;margin:0 0 6px;letter-spacing:-.02em}
+.lgc>p{color:var(--muted);margin:0 0 26px;font-size:15px}
+.lgc form{box-shadow:none;border:0;padding:0;grid-template-columns:1fr;background:none;gap:16px}
+.lgc label{font-size:13.5px;font-weight:700}
+.lin{position:relative;display:block;margin-top:7px}
+.lin>svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;transition:stroke .2s}
+.lin input{width:100%;padding:14px 16px 14px 46px!important;border-radius:14px!important;border:1.5px solid var(--line)!important;background:var(--alt)!important;font-size:15px!important;transition:border-color .2s,box-shadow .2s,background .2s}
+.lin input:focus{outline:0;border-color:var(--blue)!important;background:var(--card)!important;box-shadow:0 0 0 4px #2563eb26}
+.lin:focus-within>svg{stroke:var(--blue)}
+.pw input{padding-right:74px!important}
+.pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:var(--soft);color:var(--blue);font:700 12px inherit;font-family:inherit;padding:7px 11px;border-radius:9px;cursor:pointer}
+.caps{display:none;margin-top:7px;font-size:12.5px;font-weight:700;color:#d97706}.caps.on{display:block}
+#lb{width:100%;padding:15px 24px;font-size:15.5px;border-radius:14px;margin-top:4px}
+.lgsec{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:18px;font-size:12.5px;color:var(--muted)}
+.lgsec svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+.back2{display:block;text-align:center;margin-top:10px;color:var(--muted);font-size:14px;font-weight:600}.back2:hover{color:var(--blue)}
+.lgc.shake{animation:shk .4s}
+@keyframes shk{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+@media(max-width:820px){.lgw{grid-template-columns:1fr;max-width:460px}.lgb{padding:28px 28px 26px;gap:14px}.lgb h2{font-size:23px}.lgb ul,.lgb .lgf,.lgb>p{display:none}.lgc{padding:32px 28px}.lgc .lg{display:none}}
 .msg{display:none;padding:11px 14px;border-radius:12px;font-size:14px;font-weight:600}
 .msg.bad{display:block;background:#ef44441a;color:#ef4444}.msg.good{display:block;background:#10b9811a;color:var(--green)}
-.back2{display:block;text-align:center;margin-top:18px;color:var(--muted);font-size:14px}.back2:hover{color:var(--blue)}
 /* App */
 .top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff}
 .top .w{display:flex;align-items:center;gap:14px;height:64px;max-width:1300px}
@@ -108,7 +150,7 @@ body{background:var(--alt);min-height:100vh}
 .ptbl .r{text-align:right}
 .mono{font-family:ui-monospace,Consolas,monospace}
 .st-Paid{background:#16a34a22;color:#16a34a}
-.st-man{background:#7c3aed1f;color:#7c3aed}
+.ptbl td.nowrap{white-space:nowrap}.st-man{background:#7c3aed1f;color:#7c3aed}
 .pdh{margin:-6px 0 0;color:var(--muted);font-size:14px;line-height:1.55}.pdh b{color:var(--text)}
 .pdm{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pdm label{display:flex;align-items:center;gap:8px;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;font-weight:700;cursor:pointer}
@@ -162,17 +204,31 @@ body{background:var(--alt);min-height:100vh}
 
 <!-- LOGIN -->
 <div id="login">
-<div class="lgc">
-<img class="lg" src="/assets/logo-dark.svg" alt="L R Technology, Sharing Your Vision" width="170" height="104">
-<h1>Super Admin Login</h1>
-<p>Sign in to update the L R Technology website.</p>
+<div class="lgw">
+<aside class="lgb" aria-hidden="true">
+<div class="lgm"><img src="/assets/logo-mark.svg" alt=""><div><b>L R TECHNOLOGY</b><small>Admin console</small></div></div>
+<h2>Run your business <span>from one place.</span></h2>
+<p>Website content, enquiries, quotations, invoices and payments, all in one secure dashboard.</p>
+<ul>
+<li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg></i>Inbox, customers and leads</li>
+<li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6"/></svg></i>Quotations and GST invoices</li>
+<li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18M7 15h4"/></svg></i>Online and manual payments</li>
+<li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></i>Website pages and certificates</li>
+</ul>
+<div class="lgf">Secure, encrypted connection</div>
+</aside>
+<div class="lgc" id="lgc">
+<h1>Welcome back</h1>
+<p>Sign in to your admin account to continue.</p>
 <form id="lf" novalidate>
-<label>Username<input id="lu" autocomplete="username" required></label>
-<label>Password<span class="pw"><input id="lp" type="password" autocomplete="current-password" required><button type="button" id="lpt">Show</button></span></label>
-<div class="msg" id="lm"></div>
-<button class="btn b3" type="submit" id="lb" style="width:100%">Log in</button>
+<label>Username<span class="lin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg><input id="lu" autocomplete="username" placeholder="Enter your username" required></span></label>
+<label>Password<span class="lin pw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></svg><input id="lp" type="password" autocomplete="current-password" placeholder="Enter your password" required><button type="button" id="lpt">Show</button></span><span class="caps" id="lcaps">Caps Lock is on</span></label>
+<div class="msg" id="lm" role="alert"></div>
+<button class="btn b3" type="submit" id="lb">Log in</button>
 </form>
+<div class="lgsec"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Protected admin area. Sign-ins are rate-limited.</div>
 <a class="back2" href="/">← Back to website</a>
+</div>
 </div>
 </div>
 
@@ -196,6 +252,18 @@ body{background:var(--alt);min-height:100vh}
 <link rel="stylesheet" href="/admin/crm.css">
 <link rel="stylesheet" href="/css/docview.css">
 <script>
+/* ---------- Click loader ----------
+   Any fetch started within a moment of a click puts a spinner on that button until it finishes.
+   Background refreshes (Inbox every 45 s) only move the top bar. */
+(function(){const of=window.fetch.bind(window);let LB=null,LT=-1e9,PEND=0,bt;
+ const bar=document.createElement("div");bar.id="pbar";document.body.appendChild(bar);
+ const paint=()=>{clearTimeout(bt);if(PEND>0){bar.classList.add("on");bar.style.width=Math.min(90,parseFloat(bar.style.width||0)+30)+"%"}
+  else{bar.style.width="100%";bt=setTimeout(()=>{bar.classList.remove("on");bt=setTimeout(()=>bar.style.width="0",300)},220)}};
+ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button,a.btn,[role=button]");if(!b||b.disabled||b.id=="lpt"||b.hasAttribute("data-noload"))return;LB=b;LT=performance.now()},true);
+ window.fetch=function(...a){const b=performance.now()-LT<120&&LB&&LB.isConnected?LB:null;
+  if(b){b._ld=(b._ld||0)+1;b.classList.add("ld");b.setAttribute("aria-busy","true")}
+  PEND++;paint();
+  return of(...a).finally(()=>{PEND--;paint();if(b&&--b._ld<=0){b.classList.remove("ld");b.removeAttribute("aria-busy")}})}})();
 /* ---------- Setup ---------- */
 const ICO={mail:"M4 6h16v12H4zM4 7l8 6 8-6",card:"M3 6h18v12H3zM3 10h18M7 15h4",users:"M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 7M22 21a6 6 0 0 0-4-5.6",brief:"M3 8h18v12H3zM9 8V5h6v3M3 13h18",award:"M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM8.5 14L7 21l5-3 5 3-1.5-7",building:"M5 21V4h9v17M14 9h5v12M8 8h2M8 12h2M8 16h2M3 21h18",layers:"M12 3l9 5-9 5-9-5zM3 13l9 5 9-5",clipboard:"M9 3h6v4H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4",chart:"M4 20V4M4 20h16M8 16v-5M13 16V8M18 16v-9",lock:"M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",up:"M12 19V5M6 11l6-6 6 6",down:"M12 5v14M6 13l6 6 6-6",trash:"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",plus:"M12 5v14M5 12h14",chev:"M9 6l6 6-6 6"};
 const si=n=>`<span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[n]}"/></svg></span>`;
@@ -265,12 +333,13 @@ if(!r.ok)throw new Error(d.error||"Something went wrong ("+r.status+").");return
 function toast(t,bad){const e=$("#toast");e.textContent=t;e.className="toast on"+(bad?" err":"");clearTimeout(e._t);e._t=setTimeout(()=>e.className="toast",3200)}
 
 /* ---------- Login ---------- */
+["keydown","keyup"].forEach(t=>$("#lp").addEventListener(t,e=>$("#lcaps").classList.toggle("on",!!(e.getModifierState&&e.getModifierState("CapsLock")))));
 $("#lpt").onclick=()=>{const i=$("#lp"),s=i.type=="password";i.type=s?"text":"password";$("#lpt").textContent=s?"Hide":"Show"};
 $("#lf").addEventListener("submit",async e=>{e.preventDefault();const m=$("#lm"),b=$("#lb");m.className="msg";
 if(!$("#lu").value.trim()||!$("#lp").value){m.className="msg bad";m.textContent="Enter your username and password.";return}
 b.disabled=true;b.textContent="Logging in…";
 try{const d=await api("login",{method:"POST",body:JSON.stringify({username:$("#lu").value,password:$("#lp").value})});TOKEN=d.token;sessionStorage.setItem("lrt-admin",TOKEN);$("#lp").value="";await enter(d.user)}
-catch(err){m.className="msg bad";m.textContent=err.message}finally{b.disabled=false;b.textContent="Log in"}});
+catch(err){m.className="msg bad";m.textContent=err.message;const c=$("#lgc");c.classList.remove("shake");void c.offsetWidth;c.classList.add("shake")}finally{b.disabled=false;b.textContent="Log in"}});
 function logout(msg){TOKEN="";sessionStorage.removeItem("lrt-admin");$("#app").hidden=true;$("#login").hidden=false;if(msg){$("#lm").className="msg bad";$("#lm").textContent=msg}}
 $("#lo").onclick=()=>{if(dirty()&&!confirm("You have unsaved changes. Log out anyway?"))return;logout()};
 
@@ -400,13 +469,13 @@ function renderApps(){const a=APPS[cur],list=AP[cur],p=$("#pane");
  $("#acsv").onclick=()=>exportCSV(cur);
  const nf=$("#anew");if(nf){$("#acancel").onclick=()=>{adding=false;renderApps()};nf.onsubmit=async e=>{e.preventDefault();const o=collect(nf),data={};a.fields.forEach(f=>data[f[0]]=o[f[0]]);
   for(const f of a.fields)if(f[3]&&!data[f[0]]){toast("Please fill in “"+f[1]+"”.",1);return}
-  try{const r=await api("apps",{method:"POST",body:JSON.stringify({type:cur,data,status:o.status,notes:o.notes})});AP[cur].unshift(r.item);adding=false;aopen=r.item.id;renderApps();toast(a.one[0].toUpperCase()+a.one.slice(1)+" added.")}catch(err){toast(err.message,1)}}}}
+  try{const r=await api("apps",{method:"POST",body:JSON.stringify({type:cur,data,status:o.status,notes:o.notes})});AP[cur].unshift(r.item);adding=false;aopen=null;renderApps();scrollTo(0,0);toast(a.one[0].toUpperCase()+a.one.slice(1)+" added.")}catch(err){toast(err.message,1)}}}}
 pane.addEventListener("click",async e=>{if(!APPS[cur])return;const t=e.target;
  const ch=t.closest("[data-chip]");if(ch){afl=ch.dataset.chip;renderApps();return}
  const tg=t.closest("[data-atog]");if(tg){aopen=aopen==tg.dataset.atog?null:tg.dataset.atog;renderApps();return}
  const sv=t.closest("[data-asave]");if(sv){const id=sv.dataset.asave,card=pane.querySelector(`[data-card="${CSS.escape(id)}"]`),o=collect(card),a=APPS[cur],data={};a.fields.forEach(f=>data[f[0]]=o[f[0]]);
   if(!data.name){toast("Name cannot be empty.",1);return}
-  sv.disabled=true;try{const r=await api("apps",{method:"PATCH",body:JSON.stringify({id,data,status:o._status,notes:o._notes})});const i=AP[cur].findIndex(x=>x.id==id);AP[cur][i]=r.item;renderApps();toast("Saved.")}catch(err){toast(err.message,1);sv.disabled=false}return}
+  sv.disabled=true;try{const r=await api("apps",{method:"PATCH",body:JSON.stringify({id,data,status:o._status,notes:o._notes})});const i=AP[cur].findIndex(x=>x.id==id);AP[cur][i]=r.item;aopen=null;renderApps();scrollTo(0,0);toast("Saved.")}catch(err){toast(err.message,1);sv.disabled=false}return}
  const dl=t.closest("[data-adel]");if(dl){const id=dl.dataset.adel,x=AP[cur].find(y=>y.id==id);if(!confirm("Delete "+x.data.name+"? This cannot be undone."))return;
   try{await api("apps",{method:"DELETE",body:JSON.stringify({id})});AP[cur]=AP[cur].filter(y=>y.id!=id);aopen=null;renderApps();toast("Deleted.")}catch(err){toast(err.message,1)}return}
  const ct=t.closest("[data-acert]");if(ct){const x=AP[cur].find(y=>y.id==ct.dataset.acert),d=x.data;
@@ -522,7 +591,10 @@ function renderDocEditor(){const p=$("#pane"),d=DED,isInv=d.type=="invoice",c=d.
  // Invoice set to Paid / Partially paid: ask the amount, then how it was received, and record the payment.
  if(isInv){const ss=p.querySelector('[data-k="status"]'),was=saved?((DOCS||[]).find(x=>x.id==d.id)||d).status:d.status;
   const back=()=>{ss.value=was;d.status=was};
-  const paid=r=>{const o=JSON.parse(DED._orig);for(const k of ["status","received","paidAt","updated"]){if(r.doc[k]===undefined){delete d[k];delete o[k]}else{d[k]=r.doc[k];o[k]=r.doc[k]}}const keep=JSON.stringify(o);renderDocEditor();DED._orig=keep};
+  // After recording a payment go to Payments received (stay here only if other edits are still unsaved).
+  const paid=r=>{const o=JSON.parse(DED._orig);for(const k of ["status","received","paidAt","updated"]){if(r.doc[k]===undefined){delete d[k];delete o[k]}else{d[k]=r.doc[k];o[k]=r.doc[k]}}const keep=JSON.stringify(o);
+   if(keep===JSON.stringify(strip(d))){DED=null;cur="payments";PAYF="All";side();render();scrollTo(0,0);return}
+   renderDocEditor();DED._orig=keep;toast("Payment recorded. Save your other changes to this invoice.")};
   ss.addEventListener("change",()=>{const v=ss.value;if(!["Paid","Partially paid"].includes(v)||v==was)return;
    if(!saved){toast("Save the invoice first, then set it to "+v+" to record the payment.",1);back();return}
    payDialog((DOCS||[]).find(x=>x.id==d.id)||d,v=="Paid"?"full":"part",paid,back)});
@@ -538,7 +610,7 @@ function renderDocEditor(){const p=$("#pane"),d=DED,isInv=d.type=="invoice",c=d.
    const inv={...JSON.parse(JSON.stringify(d)),type:"invoice",status:"Unpaid",date:today(),due:addDays(today(),15),fromQuote:d.no,terms:(BILL&&BILL.invoiceTerms)||d.terms};delete inv.id;delete inv.no;
    try{inv.total=LRTDoc.totals(inv).total;const r=await api("docs",{method:"POST",body:JSON.stringify({doc:inv})});
     if(d.status!="Accepted"){d.status="Accepted";d.total=LRTDoc.totals(d).total;const u=await api("docs",{method:"PUT",body:JSON.stringify({id:d.id,doc:d})});Object.assign(DOCS.find(x=>x.id==d.id)||{},u.doc)}
-    DOCS.unshift(r.doc);DED=JSON.parse(JSON.stringify(r.doc));cur="invoices";render();toast("Invoice "+r.doc.no+" created from "+d.no+".")}catch(err){toast(err.message,1)}}}
+    DOCS.unshift(r.doc);DED=null;cur="invoices";DOCF="All";side();render();scrollTo(0,0);toast("Invoice "+r.doc.no+" created from "+d.no+".")}catch(err){toast(err.message,1)}}}
  DED._orig=JSON.stringify(strip(d))}
 const strip=d=>{const {_orig,...r}=d;return r};
 const dirtyDoc=()=>DED&&DED._orig!==JSON.stringify(strip(DED));
@@ -616,6 +688,27 @@ function payDialog(doc,want,onDone,onCancel){
    catch(err){bad(err.message);b.disabled=false;b.textContent="Save payment"}}};
  dl.onclose=()=>{dl.remove();if(!done&&onCancel)onCancel()};draw();dl.showModal();const a=dl.querySelector("#pdamt");a&&a.focus()}
 
+/* Edit a manual payment: amount, date, method and reference. The invoice balance and status follow. */
+ICO.pen="M4 20h4L19 9l-4-4L4 16zM14 6l4 4";
+function editPay(x){const dl=document.createElement("dialog");dl.className="cdlg";document.body.appendChild(dl);
+ let meth=x.method||"";const day=String(x.paidAt||x.created||"").slice(0,10)||today();
+ dl.innerHTML=`<form class="cdf" novalidate><h3>Edit payment</h3><p class="pdh">${esc(x.purpose||"")} · ${esc(x.name||"")}<br>Recorded ${esc(fmtDate(x.created))}${x.edited?` · last edited ${esc(fmtDate(x.edited))}`:""}</p>
+  <div class="dg"><label>Amount received (₹) *<input id="peamt" type="number" min="0" step="any" value="${(x.amount/100)}"></label><label>Date received<input id="pedate" type="date" value="${esc(day)}" max="${today()}"></label>
+  <div class="f pdm">${PMETH.map(m=>`<label class="${meth==m?"on":""}"><input type="radio" name="pem" value="${m}"${meth==m?" checked":""}> ${m}</label>`).join("")}</div>
+  <label class="f">Reference (optional)<input id="peref" value="${esc(x.ref||"")}" placeholder="UPI reference, cheque number, transaction ID…"></label></div>
+  <div class="msg" id="pemsg"></div><div class="acts"><button class="btn b3 sm" type="submit">Save changes</button><button class="btn b4 sm" type="button" data-x>Cancel</button></div></form>`;
+ const f=dl.querySelector("form"),m=dl.querySelector("#pemsg"),bad=t=>{m.className="msg bad";m.textContent=t};
+ dl.querySelectorAll("[name=pem]").forEach(r=>r.onchange=()=>{meth=r.value;dl.querySelectorAll(".pdm label").forEach(l=>l.classList.toggle("on",l.contains(r)))});
+ dl.querySelector("[data-x]").onclick=()=>dl.close();dl.onclose=()=>dl.remove();
+ f.onsubmit=async e=>{e.preventDefault();const amt=Math.round(Number(dl.querySelector("#peamt").value)*100)/100;
+  if(!(amt>0)){bad("Enter the amount received.");return}if(!meth){bad("Choose how the payment was received.");return}
+  const b=f.querySelector("[type=submit]");b.disabled=true;b.textContent="Saving…";
+  try{const r=await api("payments",{method:"PUT",body:JSON.stringify({id:x.id,amount:amt,method:meth,ref:dl.querySelector("#peref").value.trim(),date:dl.querySelector("#pedate").value})});
+   const i=PAYS.findIndex(y=>y.id==x.id);if(i>=0)PAYS[i]=r.payment;if(r.doc)putDoc(r.doc);dl.close();side();drawPays();
+   toast("Payment updated."+(r.doc?` ${r.doc.no} is now ${r.doc.status}${r.doc.status=="Partially paid"?` (balance ${inr(owed(r.doc))})`:""}.`:""))}
+  catch(err){bad(err.message);b.disabled=false;b.textContent="Save changes"}};
+ dl.showModal();dl.querySelector("#peamt").focus()}
+
 /* ---------- Payments (Razorpay) ---------- */
 let PAYS=null,PAYQ="",PAYF="All";
 const rupee=p=>"₹"+(Number(p||0)/100).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -634,8 +727,9 @@ function drawPays(){const L=$("#plist");if(!L)return;const all=PAYS||[];
  const lab={All:"All",Online:"Online (Pay Now)",Manual:"Manual entries",Created:PST.Created,Failed:PST.Failed};
  L.innerHTML=`<div class="pstat"><div><b>${rupee(tot)}</b><small>Total collected</small></div><div><b>${rupee(tot-man.reduce((s,x)=>s+(x.amount||0),0))}</b><small>Online (live payments)</small></div><div><b>${rupee(man.reduce((s,x)=>s+(x.amount||0),0))}</b><small>Manual entries (${man.length})</small></div><div><b>${all.filter(x=>x.status!="Paid").length}</b><small>Not completed or failed</small></div></div>
  <div class="chips2">${["All","Online","Manual","Created","Failed"].map(s=>`<button type="button" data-pf="${s}" class="${PAYF==s?"on":""}">${lab[s]} (${cnt(s)})</button>`).join("")}</div>
- ${shown.length?`<div class="ptw"><table class="ptbl"><thead><tr><th>Date</th><th>Customer</th><th>Purpose</th><th class="r">Amount</th><th>Status</th><th>Reference</th><th></th></tr></thead><tbody>${shown.map(x=>`<tr><td>${esc(fmtDate(x.paidAt||x.created))}</td><td><b>${esc(x.name)}</b><small>${esc(x.phone)}${x.email?" · "+esc(x.email):""}</small></td><td>${esc(x.purpose)}</td><td class="r"><b>${rupee(x.amount)}</b></td><td><span class="st st-${esc(x.status)}">${PST[x.status]||esc(x.status)}</span>${x.mode=="test"?` <span class="st st-test">Test</span>`:""}${isMan(x)?` <span class="st st-man">Manual</span>`:""}${x.method?`<small>${esc(x.method)}</small>`:""}</td><td>${x.ref?`<small class="mono">${esc(x.ref)}</small>`:""}<small class="mono">${esc(x.paymentId||"")}</small><small class="mono">${esc(x.receipt||"")}</small></td><td class="r">${isMan(x)?`<button type="button" class="ib2 del" data-pdel="${esc(x.id)}" title="Delete this manual entry" aria-label="Delete payment">${si("trash")}</button>`:""}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">${all.length?"No payments match.":"No payments yet. Online payments from “Pay Now” appear here, and so do payments you record against an invoice."}</div>`}`;
+ ${shown.length?`<div class="ptw"><table class="ptbl"><thead><tr><th>Date</th><th>Customer</th><th>Purpose</th><th class="r">Amount</th><th>Status</th><th>Reference</th><th></th></tr></thead><tbody>${shown.map(x=>`<tr><td>${esc(fmtDate(x.paidAt||x.created))}</td><td><b>${esc(x.name)}</b><small>${esc(x.phone)}${x.email?" · "+esc(x.email):""}</small></td><td>${esc(x.purpose)}</td><td class="r"><b>${rupee(x.amount)}</b></td><td><span class="st st-${esc(x.status)}">${PST[x.status]||esc(x.status)}</span>${x.mode=="test"?` <span class="st st-test">Test</span>`:""}${isMan(x)?` <span class="st st-man">Manual</span>`:""}${x.method?`<small>${esc(x.method)}</small>`:""}</td><td>${x.ref?`<small class="mono">${esc(x.ref)}</small>`:""}<small class="mono">${esc(x.paymentId||"")}</small><small class="mono">${esc(x.receipt||"")}</small></td><td class="r nowrap">${isMan(x)?`<button type="button" class="ib2" data-pedit="${esc(x.id)}" title="Edit this manual entry" aria-label="Edit payment">${si("pen")}</button><button type="button" class="ib2 del" data-pdel="${esc(x.id)}" title="Delete this manual entry" aria-label="Delete payment">${si("trash")}</button>`:""}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">${all.length?"No payments match.":"No payments yet. Online payments from “Pay Now” appear here, and so do payments you record against an invoice."}</div>`}`;
  L.querySelectorAll("[data-pf]").forEach(b=>b.onclick=()=>{PAYF=b.dataset.pf;drawPays()});
+ L.querySelectorAll("[data-pedit]").forEach(b=>b.onclick=()=>{const x=PAYS.find(y=>y.id==b.dataset.pedit);if(x)editPay(x)});
  L.querySelectorAll("[data-pdel]").forEach(b=>b.onclick=async()=>{const x=PAYS.find(y=>y.id==b.dataset.pdel);if(!x||!confirm(`Delete the ${rupee(x.amount)} ${x.method||""} payment for ${x.receipt||x.name}? The invoice balance and status are updated.`))return;
   try{const r=await api("payments",{method:"DELETE",body:JSON.stringify({id:x.id})});PAYS=PAYS.filter(y=>y.id!=x.id);if(r.doc)putDoc(r.doc);drawPays();side();toast("Payment deleted."+(r.doc?` ${r.doc.no} is now ${r.doc.status}.`:""))}catch(err){toast(err.message,1)}})}
 function payCSV(){const rows=[["Date","Status","Mode","Name","Mobile","Email","Purpose","Amount (INR)","Method","Reference","Payment ID","Receipt","Order ID"]];
@@ -670,7 +764,7 @@ $("#save").onclick=async()=>{const s=SCH[cur],list=DATA[cur];
  for(let i=0;i<list.length;i++)for(const f of s.fields)if(f[3]&&!String(list[i][f[0]]??"").trim()){openIdx.add(i);q="";render();toast("Please fill in “"+f[1]+"” for item "+(i+1)+".",1);return}
  if(cur=="certs"){const seen=new Set();for(const c of list){const n=c.no.trim().toUpperCase();if(seen.has(n)){toast("Certificate number "+c.no+" is used twice.",1);return}seen.add(n)}}
  const b=$("#save");b.disabled=true;b.textContent="Saving…";
- try{await api("content",{method:"PUT",body:JSON.stringify({key:cur,items:list})});SAVED[cur]=JSON.stringify(list);side();render();toast("Saved. The website is updated.")}
+ try{await api("content",{method:"PUT",body:JSON.stringify({key:cur,items:list})});SAVED[cur]=JSON.stringify(list);openIdx=new Set();q="";side();render();scrollTo(0,0);toast("Saved. The website is updated.")}
  catch(err){toast(err.message,1)}finally{b.disabled=false;b.textContent="Save and publish"}};
 addEventListener("beforeunload",e=>{if(TOKEN&&dirty()){e.preventDefault();e.returnValue=""}});
 
