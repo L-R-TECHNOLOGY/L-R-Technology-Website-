@@ -21,13 +21,40 @@ const LOCK_MS = 15 * 60 * 1000;
 const adminUser = () => (process.env.ADMIN_USER || "admin").trim();
 const getAuth = async () => (await siteStore().get("auth", { type: "json" })) || { v: 0 };
 
+// ---------- Staff logins and roles ----------
+// Areas follow the admin menu groups. The main admin (ADMIN_USER) has every area and is the only one who manages staff.
+const AREAS = ["sales", "apps", "certs", "website", "settings"];
+const getStaff = async () => (await siteStore().get("staff", { type: "json" })) || { items: [] };
+const profile = (s) => ({ user: s.u, name: s.name, role: s.role, owner: !!s.owner, areas: s.areas });
+
 async function currentSession(req) {
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   const s = readSession(token);
   if (!s) return null;
+  if (s.sid) {
+    const m = (await getStaff()).items.find((x) => x.id === s.sid);
+    if (!m || !m.active || (m.v || 0) !== s.v) return null;
+    return { ...s, owner: false, name: m.name, role: m.role, areas: m.areas.filter((a) => AREAS.includes(a)) };
+  }
   const auth = await getAuth();
-  return (auth.v || 0) === s.v ? s : null;
+  return (auth.v || 0) === s.v ? { ...s, owner: true, name: "Administrator", role: "Super admin", areas: AREAS } : null;
 }
+
+// Which areas may use an API action. null: any signed-in user. "owner": the main admin only.
+function areasFor(action, method) {
+  if (action === "me" || action === "password") return null;
+  if (action === "content" || action === "upload") return ["website", "certs", "settings"]; // narrowed by key below
+  if (action === "apps") return ["apps"];
+  if (action === "docs" || action === "payments" || action.startsWith("crm")) return ["sales"];
+  if (action === "billing" || action === "mail") return method === "GET" ? ["sales", "certs", "settings"] : ["settings"];
+  if (action === "messaging") return method === "GET" ? ["sales", "settings"] : ["settings"];
+  if (action === "cert-mail") return ["certs"];
+  if (["payment", "mail-test", "messaging-test", "meta-sync"].includes(action)) return ["settings"];
+  return "owner";
+}
+const allowed = (s, need) => need === null || s.owner || (need !== "owner" && need.some((a) => s.areas.includes(a)));
+const NO_ACCESS = () => json({ error: "Your login does not have access to this section. Ask the administrator." }, 403);
+const cleanAreas = (a) => (Array.isArray(a) ? a : []).filter((x, i, all) => AREAS.includes(x) && all.indexOf(x) === i);
 
 async function verifyPassword(password) {
   const auth = await getAuth();
@@ -47,7 +74,11 @@ export default async (req, context) => {
     if (rl.n >= MAX_TRIES) return json({ error: "Too many failed attempts. Please try again in 15 minutes." }, 429);
 
     const { username = "", password = "" } = await req.json().catch(() => ({}));
-    const ok = safeEqual(String(username).trim().toLowerCase(), adminUser().toLowerCase()) && (await verifyPassword(String(password)));
+    const uname = String(username).trim().toLowerCase();
+    const isOwner = safeEqual(uname, adminUser().toLowerCase());
+    const staffAll = isOwner ? null : await getStaff();
+    const member = staffAll && staffAll.items.find((x) => x.username === uname && x.active);
+    const ok = isOwner ? await verifyPassword(String(password)) : !!member && checkPassword(String(password), member.hash);
     if (!ok) {
       rl.n += 1;
       await store.setJSON(ipKey, rl);
@@ -55,24 +86,80 @@ export default async (req, context) => {
       return json({ error: "Wrong username or password." }, 401);
     }
     await store.delete(ipKey);
+    if (member) {
+      member.lastLogin = new Date().toISOString();
+      await store.setJSON("staff", staffAll);
+      const token = signSession({ u: member.username, sid: member.id, v: member.v || 0, exp: Date.now() + SESSION_HOURS * 3600e3 });
+      return json({ token, ...profile({ u: member.username, name: member.name, role: member.role, owner: false, areas: cleanAreas(member.areas) }) });
+    }
     const auth = await getAuth();
     const token = signSession({ u: adminUser(), v: auth.v || 0, exp: Date.now() + SESSION_HOURS * 3600e3 });
-    return json({ token, user: adminUser() });
+    return json({ token, ...profile({ u: adminUser(), name: "Administrator", role: "Super admin", owner: true, areas: AREAS }) });
   }
 
   const session = await currentSession(req);
   if (!session) return json({ error: "Please log in again." }, 401);
 
-  if (req.method === "GET" && action === "me") return json({ user: session.u });
+  if (!allowed(session, areasFor(action, req.method))) return NO_ACCESS();
+  if (req.method === "GET" && action === "me") return json(profile(session));
+
+  // ---------- Staff accounts (main admin only; the guard above allows "staff" to the owner only) ----------
+  if (action === "staff") {
+    const st = await getStaff();
+    const pub = (m) => ({ id: m.id, name: m.name, username: m.username, role: m.role, areas: m.areas, active: m.active, created: m.created, lastLogin: m.lastLogin || "" });
+    if (req.method === "GET") return json({ items: st.items.map(pub), areas: AREAS });
+    const b = await req.json().catch(() => ({}));
+    const name = String(b.name ?? "").trim().slice(0, 80), role = String(b.role ?? "").trim().slice(0, 60) || "Staff";
+    const areas = cleanAreas(b.areas), pw = String(b.password || "");
+    if (req.method === "DELETE") {
+      st.items = st.items.filter((x) => x.id !== String(b.id));
+      await store.setJSON("staff", st);
+      return json({ ok: true });
+    }
+    if (!name) return json({ error: "Enter the staff member's name." }, 400);
+    if (!areas.length) return json({ error: "Choose at least one section this person can open." }, 400);
+    if (pw && pw.length < 8) return json({ error: "The password must be at least 8 characters." }, 400);
+    if (req.method === "POST") {
+      const username = String(b.username || "").trim().toLowerCase();
+      if (!/^[a-z0-9._-]{3,30}$/.test(username)) return json({ error: "Username: 3 to 30 letters, numbers, dots, dashes or underscores." }, 400);
+      if (username === adminUser().toLowerCase() || st.items.some((x) => x.username === username)) return json({ error: "That username is already taken." }, 400);
+      if (!pw) return json({ error: "Set a password of at least 8 characters." }, 400);
+      const m = { id: "st_" + crypto.randomBytes(8).toString("hex"), name, username, role, areas, active: b.active !== false, hash: hashPassword(pw), v: 0, created: new Date().toISOString() };
+      st.items.push(m);
+      await store.setJSON("staff", st);
+      return json({ item: pub(m) });
+    }
+    if (req.method === "PUT") {
+      const m = st.items.find((x) => x.id === String(b.id));
+      if (!m) return json({ error: "Staff member not found." }, 404);
+      const active = b.active !== false;
+      // Changing the password, the sections or switching the login off signs that person out.
+      const signOut = !!pw || active !== m.active || areas.join() !== m.areas.join();
+      Object.assign(m, { name, role, areas, active, updated: new Date().toISOString() });
+      if (pw) m.hash = hashPassword(pw);
+      if (signOut) m.v = (m.v || 0) + 1;
+      await store.setJSON("staff", st);
+      return json({ item: pub(m) });
+    }
+  }
 
   if (req.method === "PUT" && action === "content") {
     const { key, items } = await req.json().catch(() => ({}));
+    const keyArea = key === "certs" || key === "settings" ? "certs" : key === "brand" ? "settings" : "website";
+    if (!allowed(session, [keyArea])) return NO_ACCESS();
     let value = items;
     if (key === "settings") {
       if (!items || typeof items !== "object" || Array.isArray(items)) return json({ error: "Invalid settings." }, 400);
       const img = String(items.sigImg || "");
       if (img && !/^\/api\/media\/[a-z0-9-]+$/.test(img)) return json({ error: "Invalid signature image." }, 400);
       value = { sigImg: img, sigName: String(items.sigName || "").slice(0, 80), sigTitle: String(items.sigTitle || "").slice(0, 80) };
+    } else if (key === "brand") {
+      // Company logo: the full logo and the square icon. Empty means the built-in L R Technology logo.
+      if (!items || typeof items !== "object" || Array.isArray(items)) return json({ error: "Invalid logo settings." }, 400);
+      const ok = (u) => !u || /^\/api\/media\/[a-z0-9-]+$/.test(u);
+      const logo = String(items.logo || ""), mark = String(items.mark || "");
+      if (!ok(logo) || !ok(mark)) return json({ error: "Upload the logo image again." }, 400);
+      value = { logo, mark };
     } else if (!KEYS.includes(key) || !Array.isArray(items)) return json({ error: "Invalid content." }, 400);
     if (key === "certs") {
       const seen = new Set();
@@ -102,6 +189,15 @@ export default async (req, context) => {
     return json({ url: "/api/media/" + key });
   }
 
+  if (req.method === "POST" && action === "password" && session.sid) {
+    const { current = "", next = "" } = await req.json().catch(() => ({}));
+    const st = await getStaff(), m = st.items.find((x) => x.id === session.sid);
+    if (!m || !checkPassword(String(current), m.hash)) return json({ error: "Current password is wrong." }, 400);
+    if (String(next).length < 8) return json({ error: "New password must be at least 8 characters." }, 400);
+    m.hash = hashPassword(String(next)); m.v = (m.v || 0) + 1;
+    await store.setJSON("staff", st);
+    return json({ ok: true });
+  }
   if (req.method === "POST" && action === "password") {
     const { current = "", next = "" } = await req.json().catch(() => ({}));
     if (!(await verifyPassword(String(current)))) return json({ error: "Current password is wrong." }, 400);

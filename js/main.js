@@ -17,7 +17,9 @@ $("#stats").innerHTML=[[nSvc+"+","Services across "+Object.keys(S).length+" cate
 
 /* ---------- Services tabs ---------- */
 const tabs=$("#tabs"),sg=$("#sg");
-function showTab(k){tabs.innerHTML=Object.keys(S).map(t=>`<button class="tab" role="tab" aria-selected="${t==k}" data-t="${t}">${I(S[t][0])}${t}</button>`).join("");
+// Service categories as clear buttons: own colour, icon tile and the number of services in each.
+const TABC=["#2563eb","#16a34a","#7c3aed","#ea580c","#0891b2","#db2777","#ca8a04"];
+function showTab(k){tabs.innerHTML=Object.keys(S).map((t,i)=>`<button class="tab" role="tab" aria-selected="${t==k}" aria-controls="sg" data-t="${t}" style="--c:${TABC[i%TABC.length]}"><span class="ti">${I(S[t][0])}</span><span class="tl"><b>${t}</b><small>${S[t][1].length} services</small></span></button>`).join("");
 sg.innerHTML=S[k][1].map(c=>`<div class="card"><div class="ic">${I(c[0])}</div><h3>${c[1]}</h3><p>${c[2]}</p><a href="#contact" data-svc="${c[1]}">Get a quote ${I("arrow")}</a></div>`).join("")}
 tabs.addEventListener("click",e=>{const b=e.target.closest(".tab");if(b)showTab(b.dataset.t)});
 showTab(Object.keys(S)[0]);
@@ -299,7 +301,7 @@ function formDialog(form,small,headFn,opts={}){const d=document.createElement("d
   btn.disabled=true;const label=btn.innerHTML;btn.textContent="Opening secure payment…";
   try{await loadRzp();
    const r=await fetch("/api/pay/order",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:d.name,phone:d.phone,email:d.email,amount:v,purpose:d.purpose,hp:d.hp,docId:new URLSearchParams(location.search).get("doc")||""})});const o=await r.json();if(!r.ok)throw new Error(o.error||"Could not start the payment.");
-   let failText="";await new Promise((res)=>{const rz=new Razorpay({key:o.keyId,order_id:o.orderId,amount:o.amount,currency:o.currency,name:o.name,description:d.purpose.slice(0,250),image:location.origin+"/assets/logo-mark.svg",prefill:{name:d.name,contact:d.phone,email:d.email},notes:{purpose:d.purpose.slice(0,250)},theme:{color:"#2563eb"},
+   let failText="";await new Promise((res)=>{const rz=new Razorpay({key:o.keyId,order_id:o.orderId,amount:o.amount,currency:o.currency,name:o.name,description:d.purpose.slice(0,250),image:location.origin+(window.lrtBrand?lrtBrand.icon():"/assets/logo-mark.svg"),prefill:{name:d.name,contact:d.phone,email:d.email},notes:{purpose:d.purpose.slice(0,250)},theme:{color:"#2563eb"},
      handler:async resp=>{openPay();step(3);msg("Confirming your payment…",true);try{const vr=await fetch("/api/pay/verify",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({order_id:resp.razorpay_order_id,payment_id:resp.razorpay_payment_id,signature:resp.razorpay_signature})});const vd=await vr.json();if(!vr.ok)throw new Error(vd.error);
        paid=true;f.classList.add("pdone");f.querySelectorAll("label,.cta,.pqk").forEach(x=>x.hidden=true);
        const when=new Date().toLocaleString("en-IN",{day:"numeric",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"});

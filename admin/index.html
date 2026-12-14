@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Super Admin | L R Technology</title>
-<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml"><script src="/js/brand.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="/css/styles.css">
@@ -25,6 +25,15 @@ body{background:var(--alt);min-height:100vh}
 .ib2.ld>*,.mt.ld>*{visibility:hidden}
 .ib2.ld::after,.mt.ld::after{content:"";position:absolute;inset:0;margin:auto;width:15px;height:15px;border-radius:50%;border:2.2px solid color-mix(in srgb,currentColor 25%,transparent);border-top-color:currentColor;animation:spn .65s linear infinite}
 @keyframes spn{to{transform:rotate(360deg)}}
+#gload{position:fixed;inset:0;z-index:9998;display:grid;place-items:center;background:color-mix(in srgb,var(--navy) 38%,transparent);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
+#gload.on{opacity:1;visibility:visible}
+#gload .glc{display:grid;justify-items:center;gap:6px;padding:26px 34px 22px;border-radius:24px;background:var(--card);box-shadow:0 30px 70px -20px #000a,0 0 0 1px var(--line);transform:scale(.94);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+#gload.on .glc{transform:none}
+#gload .glr{position:relative;width:84px;height:84px;display:grid;place-items:center;margin-bottom:8px}
+#gload .glr i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,#22d3ee,#2563eb,#7c3aed,#16a34a,#22d3ee);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));animation:spn .9s linear infinite}
+#gload .glr img{width:56px;height:56px;object-fit:contain;border-radius:50%;background:#fff;padding:9px;box-shadow:0 6px 18px -8px #0006;animation:glp 1.6s ease-in-out infinite}
+@keyframes glp{50%{transform:scale(.92)}}
+#gload b{font-size:15px;color:var(--text)}#gload small{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
 @media(prefers-reduced-motion:reduce){.ld::before,.ld::after{animation-duration:1.6s}#pbar{animation:none}}
 /* Login (redesign) */
 #login{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(900px 480px at 90% -10%,#2563eb55,transparent),radial-gradient(700px 420px at -10% 110%,#06b6d438,transparent),var(--navy)}
@@ -235,7 +244,7 @@ body{background:var(--alt);min-height:100vh}
 <!-- APP -->
 <div id="app" hidden>
 <header class="top"><div class="w">
-<button class="mt" id="mtog" type="button" title="Hide menu" aria-label="Hide menu" aria-controls="side" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<button class="mt" id="mtog" type="button" title="Hide menu" aria-label="Hide menu" aria-controls="side" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span></button>
 <a class="brand" href="/" target="_blank" rel="noopener"><img src="/assets/logo-mark.svg" alt="" width="44" height="41" style="width:44px;height:41px;padding:4px 5px;border-radius:11px;background:#fff"><span><b>L R Technology</b></span></a><span class="tag">ADMIN</span>
 <div class="sp"><span id="who" style="opacity:.8"></span><a class="vs" href="/" target="_blank" rel="noopener">View website</a><button class="lo" id="lo" type="button">Log out</button></div>
 </div></header>
@@ -251,19 +260,26 @@ body{background:var(--alt);min-height:100vh}
 <script src="/js/docview.js"></script>
 <link rel="stylesheet" href="/admin/crm.css">
 <link rel="stylesheet" href="/css/docview.css">
+<link rel="stylesheet" href="/admin/theme.css">
 <script>
 /* ---------- Click loader ----------
    Any fetch started within a moment of a click puts a spinner on that button until it finishes.
    Background refreshes (Inbox every 45 s) only move the top bar. */
-(function(){const of=window.fetch.bind(window);let LB=null,LT=-1e9,PEND=0,bt;
+(function(){const of=window.fetch.bind(window);let LB=null,LT=-1e9,PEND=0,CLK=0,bt,gt,save=false;
  const bar=document.createElement("div");bar.id="pbar";document.body.appendChild(bar);
+ const gl=document.createElement("div");gl.id="gload";gl.setAttribute("role","status");gl.setAttribute("aria-live","polite");
+ gl.innerHTML='<div class="glc"><div class="glr"><i></i><img src="/assets/logo-mark.svg" alt=""></div><b id="glt">Loading…</b><small>L R Technology</small></div>';document.body.appendChild(gl);
  const paint=()=>{clearTimeout(bt);if(PEND>0){bar.classList.add("on");bar.style.width=Math.min(90,parseFloat(bar.style.width||0)+30)+"%"}
-  else{bar.style.width="100%";bt=setTimeout(()=>{bar.classList.remove("on");bt=setTimeout(()=>bar.style.width="0",300)},220)}};
- document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button,a.btn,[role=button]");if(!b||b.disabled||b.id=="lpt"||b.hasAttribute("data-noload"))return;LB=b;LT=performance.now()},true);
- window.fetch=function(...a){const b=performance.now()-LT<120&&LB&&LB.isConnected?LB:null;
+  else{bar.style.width="100%";bt=setTimeout(()=>{bar.classList.remove("on");bt=setTimeout(()=>bar.style.width="0",300)},220)}
+  // The centre loader: only for work started by a click, and only if it takes longer than a moment.
+  clearTimeout(gt);if(CLK>0){gl.querySelector("#glt").textContent=save?"Saving…":"Loading…";gt=setTimeout(()=>gl.classList.add("on"),180)}else gl.classList.remove("on")};
+ document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("button,a,[role=button],label.btn");if(!b||b.disabled||b.id=="lpt"||b.hasAttribute("data-noload"))return;LB=b;LT=performance.now()},true);
+ // A click that starts a request shows the centre loader, even when the page redraws and the button itself is gone.
+ window.fetch=function(u,o){const clk=performance.now()-LT<120&&!!LB,b=clk&&LB.isConnected?LB:null;
+  if(clk){if(!CLK)save=false;CLK++;if(o&&o.method&&o.method!="GET")save=true}
   if(b){b._ld=(b._ld||0)+1;b.classList.add("ld");b.setAttribute("aria-busy","true")}
   PEND++;paint();
-  return of(...a).finally(()=>{PEND--;paint();if(b&&--b._ld<=0){b.classList.remove("ld");b.removeAttribute("aria-busy")}})}})();
+  return of(u,o).finally(()=>{PEND--;if(clk)CLK--;if(b&&--b._ld<=0){b.classList.remove("ld");b.removeAttribute("aria-busy")}paint()})}})();
 /* ---------- Setup ---------- */
 const ICO={mail:"M4 6h16v12H4zM4 7l8 6 8-6",card:"M3 6h18v12H3zM3 10h18M7 15h4",users:"M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 7M22 21a6 6 0 0 0-4-5.6",brief:"M3 8h18v12H3zM9 8V5h6v3M3 13h18",award:"M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM8.5 14L7 21l5-3 5 3-1.5-7",building:"M5 21V4h9v17M14 9h5v12M8 8h2M8 12h2M8 16h2M3 21h18",layers:"M12 3l9 5-9 5-9-5zM3 13l9 5 9-5",clipboard:"M9 3h6v4H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4",chart:"M4 20V4M4 20h16M8 16v-5M13 16V8M18 16v-9",lock:"M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",up:"M12 19V5M6 11l6-6 6 6",down:"M12 5v14M6 13l6 6 6-6",trash:"M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13",plus:"M12 5v14M5 12h14",chev:"M9 6l6 6-6 6"};
 const si=n=>`<span class="si"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[n]}"/></svg></span>`;
@@ -338,21 +354,35 @@ $("#lpt").onclick=()=>{const i=$("#lp"),s=i.type=="password";i.type=s?"text":"pa
 $("#lf").addEventListener("submit",async e=>{e.preventDefault();const m=$("#lm"),b=$("#lb");m.className="msg";
 if(!$("#lu").value.trim()||!$("#lp").value){m.className="msg bad";m.textContent="Enter your username and password.";return}
 b.disabled=true;b.textContent="Logging in…";
-try{const d=await api("login",{method:"POST",body:JSON.stringify({username:$("#lu").value,password:$("#lp").value})});TOKEN=d.token;sessionStorage.setItem("lrt-admin",TOKEN);$("#lp").value="";await enter(d.user)}
+try{const d=await api("login",{method:"POST",body:JSON.stringify({username:$("#lu").value,password:$("#lp").value})});TOKEN=d.token;sessionStorage.setItem("lrt-admin",TOKEN);$("#lp").value="";await enter(d)}
 catch(err){m.className="msg bad";m.textContent=err.message;const c=$("#lgc");c.classList.remove("shake");void c.offsetWidth;c.classList.add("shake")}finally{b.disabled=false;b.textContent="Log in"}});
-function logout(msg){TOKEN="";sessionStorage.removeItem("lrt-admin");$("#app").hidden=true;$("#login").hidden=false;if(msg){$("#lm").className="msg bad";$("#lm").textContent=msg}}
+// Log out reloads the page, so nothing loaded for one person stays in memory for the next one to sign in.
+function logout(msg,good){const was=!!ME;TOKEN="";ME=null;sessionStorage.removeItem("lrt-admin");
+ if(was){sessionStorage.setItem("lrt-msg",JSON.stringify([msg||"",!!good]));location.reload();return}
+ $("#app").hidden=true;$("#login").hidden=false;if(msg){$("#lm").className="msg "+(good?"good":"bad");$("#lm").textContent=msg}}
+{const m=JSON.parse(sessionStorage.getItem("lrt-msg")||"null");sessionStorage.removeItem("lrt-msg");if(m&&m[0]){$("#lm").className="msg "+(m[1]?"good":"bad");$("#lm").textContent=m[0]}}
 $("#lo").onclick=()=>{if(dirty()&&!confirm("You have unsaved changes. Log out anyway?"))return;logout()};
 
-async function enter(user){
+/* Who is signed in, and which menu sections they can open. The server checks the same areas on every request. */
+let ME=null;
+const AREA_OF={crm:"sales",crminbox:"sales",quotes:"sales",invoices:"sales",payments:"sales",contact:"apps",internship:"apps",job:"apps",certs:"certs",certset:"certs",
+ team:"website",vac:"website",logos:"website",products:"website",clients:"website",impact:"website",offices:"website",msgset:"settings",billset:"settings",paygw:"settings",brand:"settings",staff:"owner"};
+const can=a=>!!ME&&(ME.owner||(a!="owner"&&ME.areas.includes(a)));
+const canSee=k=>!AREA_OF[k]||can(AREA_OF[k]);
+async function enter(p){
+ ME=typeof p=="string"?{user:p,name:"Administrator",role:"Super admin",owner:true,areas:["sales","apps","certs","website","settings"]}:p;const user=ME.name||ME.user;
+ if(!canSee(cur))cur="home";
  const c=await fetch("/api/content?v=2",{cache:"no-store"}).then(r=>r.ok?r.json():{}).catch(()=>({}));applyContent(c);
  for(const k in SCH){SAVED[k]=JSON.stringify(CMS[k].get());DATA[k]=JSON.parse(SAVED[k])}
- $("#who").textContent="Signed in as "+user;$("#login").hidden=true;$("#app").hidden=false;side();render();Object.keys(APPS).forEach(t=>loadApps(t));if(window.crmLoad)crmLoad()}
+ $("#who").innerHTML=`<span class="av">${esc((user||"?").trim().split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase())}</span><span class="wn"><b>${esc(user)}</b><small>${esc(ME.role||"")}</small></span>`;$("#who").title="Signed in as "+(ME.user||user);
+ $("#login").hidden=true;$("#app").hidden=false;side();render();if(can("apps"))Object.keys(APPS).forEach(t=>loadApps(t));if(window.crmLoad&&can("sales"))crmLoad()}
 
 /* ---------- Layout ---------- */
 // Hide / show the side menu (remembered on this device).
-function setMenu(hide){$(".lay").classList.toggle("nosd",hide);const b=$("#mtog"),t=hide?"Show menu":"Hide menu";b.title=t;b.setAttribute("aria-label",t);b.setAttribute("aria-expanded",String(!hide));localStorage.setItem("lrt-menu",hide?"hide":"show")}
+function setMenu(hide){$(".lay").classList.toggle("nosd",hide);const b=$("#mtog"),t=hide?"Show the full menu":"Shrink the menu to icons";b.title=t;b.setAttribute("aria-label",t);b.setAttribute("aria-expanded",String(!hide));localStorage.setItem("lrt-menu",hide?"hide":"show")}
 setMenu(localStorage.getItem("lrt-menu")=="hide");
-$("#mtog").onclick=()=>setMenu(!$(".lay").classList.contains("nosd"));
+// On phones the Menu button opens and closes the menu; on bigger screens it switches between the full menu and icons only.
+$("#mtog").onclick=()=>{if(matchMedia("(max-width:860px)").matches){document.body.classList.toggle("mopen");return}setMenu(!$(".lay").classList.contains("nosd"))};
 const dirty=k=>k?JSON.stringify(DATA[k])!==SAVED[k]:Object.keys(SCH).some(x=>JSON.stringify(DATA[x])!==SAVED[x]);
 function side(){$("#side").innerHTML=(window.crmSide?crmSide():"")+`<div class="sg">Applications</div>`+Object.entries(APPS).map(([k,a])=>{const n=AP[k]?AP[k].filter(x=>x.status=="New").length:0;return `<button type="button" data-k="${k}" class="${cur==k?"on":""}">${si(a.icon)}${a.label}<span class="ct">${AP[k]?AP[k].length:"…"}${n?` <b class="nw">${n} new</b>`:""}</span></button>`}).join("")+`<hr><div class="sg">Website content</div>`+Object.entries(SCH).map(([k,s])=>`<button type="button" data-k="${k}" class="${cur==k?"on":""}">${si(s.icon)}${s.label}<span class="ct">${DATA[k].length}${dirty(k)?" •":""}</span></button>`).join("")+`<button type="button" data-k="certset" class="${cur=="certset"?"on":""}">${si("award")}Certificate signature</button><hr><div class="sg">Billing</div><button type="button" data-k="quotes" class="${cur=="quotes"?"on":""}">${si("clipboard")}Quotations<span class="ct">${DOCS?DOCS.filter(x=>x.type=="quotation").length:""}</span></button><button type="button" data-k="invoices" class="${cur=="invoices"?"on":""}">${si("card")}Invoices<span class="ct">${DOCS?DOCS.filter(x=>x.type=="invoice").length:""}</span></button><button type="button" data-k="billset" class="${cur=="billset"?"on":""}">${si("building")}Billing settings</button><hr><div class="sg">Payments</div><button type="button" data-k="payments" class="${cur=="payments"?"on":""}">${si("card")}Payments received<span class="ct">${PAYS?PAYS.filter(x=>x.status=="Paid").length:""}</span></button><button type="button" data-k="paygw" class="${cur=="paygw"?"on":""}">${si("lock")}Payment gateway</button><hr><button type="button" data-k="settings" class="${cur=="settings"?"on":""}">${si("lock")}Change password</button>`;
  $("#bar").classList.toggle("on",!!SCH[cur]&&dirty(cur))}
@@ -377,7 +407,7 @@ function render(){const p=$("#pane");
  if(cur=="paygw"){renderPayGw();side();return}
  if(cur=="settings"){p.innerHTML=`<div class="ph"><div><h2>Change password</h2><p>Use at least 10 characters. Other signed-in sessions are logged out after a change.</p></div></div><div class="card2"><form id="pwf" novalidate><label>Current password<input type="password" id="pc" autocomplete="current-password"></label><label>New password<input type="password" id="pn" autocomplete="new-password"></label><label>Confirm new password<input type="password" id="pn2" autocomplete="new-password"></label><div class="msg" id="pm"></div><button class="btn b3" type="submit">Update password</button></form></div>`;
   $("#pwf").addEventListener("submit",async e=>{e.preventDefault();const m=$("#pm");m.className="msg";if($("#pn").value!=$("#pn2").value){m.className="msg bad";m.textContent="The new passwords do not match.";return}
-  try{await api("password",{method:"POST",body:JSON.stringify({current:$("#pc").value,next:$("#pn").value})});logout();$("#lm").className="msg good";$("#lm").textContent="Password changed. Please log in with your new password."}catch(err){m.className="msg bad";m.textContent=err.message}});return}
+  try{await api("password",{method:"POST",body:JSON.stringify({current:$("#pc").value,next:$("#pn").value})});logout("Password changed. Please log in with your new password.",true)}catch(err){m.className="msg bad";m.textContent=err.message}});return}
  const s=SCH[cur],list=DATA[cur];
  const isC=cur=="certs";if(isC&&cdf!="All"&&!CDOMAINS.includes(cdf))cdf="All";
  const shown=list.map((it,i)=>[it,i]).filter(([it])=>(!isC||cdf=="All"||it.domain==cdf)&&(!q||JSON.stringify(it).toLowerCase().includes(q.toLowerCase())));
@@ -774,10 +804,11 @@ $("#save").onclick=async()=>{const s=SCH[cur],list=DATA[cur];
 addEventListener("beforeunload",e=>{if(TOKEN&&dirty()){e.preventDefault();e.returnValue=""}});
 
 /* ---------- Resume session ---------- */
-if(TOKEN)api("me").then(d=>enter(d.user)).catch(()=>{});
+if(TOKEN)api("me").then(d=>enter(d)).catch(()=>{});
 </script>
 <script src="/admin/crm.js"></script>
 <script src="/admin/send.js"></script>
 <script src="/admin/home.js"></script>
+<script src="/admin/access.js"></script>
 </body>
 </html>

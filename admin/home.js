@@ -10,6 +10,7 @@ Object.assign(ICO, {
   check: "M5 12l5 5 9-10",
   arrow: "M5 12h14M13 6l6 6-6 6",
   globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+  image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9.5a1.5 1.5 0 1 0 0-.01",
 });
 
 /* Menu: [key, icon, label, hint] grouped by what the work is about. */
@@ -34,7 +35,9 @@ const MENU = [
     ["msgset", "gear", "WhatsApp, SMS & ads", "Connect WhatsApp Business, your SMS provider and Facebook / Instagram lead ads."],
     ["billset", "building", "Billing settings", "Company details, GSTIN, bank and UPI, price list, and the email account used to send documents."],
     ["paygw", "lock", "Payment gateway", "Razorpay keys for taking online payments on the website."],
-    ["settings", "lock", "Change password", "Change the admin login password."],
+    ["brand", "image", "Company logo", "Upload your logo. It replaces the logo on the website, quotations, invoices, certificates, Pay Now and this admin."],
+    ["staff", "users", "Staff & roles", "Give staff their own login and choose which sections each person can open."],
+    ["settings", "lock", "Change password", "Change your own login password."],
   ] },
 ];
 const FIND = {};
@@ -54,7 +57,8 @@ function count(k) {
 }
 
 window.side = function () {
-  $("#side").innerHTML = MENU.map((m) =>
+  const see = typeof canSee === "function" ? canSee : () => true;
+  $("#side").innerHTML = MENU.map((m) => ({ ...m, items: m.items.filter((it) => see(it[0])) })).filter((m) => m.items.length).map((m) =>
     (m.g ? `<div class="sg" title="${esc(m.d || "")}">${esc(m.g)}</div>` : "") +
     m.items.map(([k, ic, l, h]) => `<button type="button" data-k="${k}" class="${cur == k ? "on" : ""}" title="${esc(h || "")}">${si(ic)}<span class="lb">${esc(l)}</span><span class="ct">${count(k)}</span></button>`).join("")
   ).join("");
@@ -99,12 +103,13 @@ let MAILCFG = null;
 async function renderHome() {
   const p = $("#pane");
   draw();
+  const sales = can("sales"), any = sales || can("certs") || can("settings");
   const jobs = [
-    loadDocs().catch(() => {}),
-    PAYS ? null : api("payments").then((r) => (PAYS = r.items || [])).catch(() => {}),
-    window.crmLoad ? crmLoad() : null,
-    typeof loadBill === "function" ? loadBill().catch(() => {}) : null,
-    MAILCFG ? null : api("mail").then((r) => (MAILCFG = r)).catch(() => {}),
+    sales ? loadDocs().catch(() => {}) : null,
+    PAYS || !sales ? null : api("payments").then((r) => (PAYS = r.items || [])).catch(() => {}),
+    window.crmLoad && sales ? crmLoad() : null,
+    typeof loadBill === "function" && any ? loadBill().catch(() => {}) : null,
+    MAILCFG || !any ? null : api("mail").then((r) => (MAILCFG = r)).catch(() => {}),
   ];
   await Promise.all(jobs);
   if (cur === "home") { draw(); side(); }
@@ -118,7 +123,7 @@ async function renderHome() {
     const month = pays.filter((x) => x.status == "Paid" && x.mode != "test" && String(x.paidAt || x.created || "").slice(0, 7) == ym);
     const newApps = Object.keys(APPS).reduce((s, k) => s + (AP[k] ? AP[k].filter((x) => x.status == "New").length : 0), 0);
     const sum = (a) => a.reduce((s, d) => s + (Number(d.total) || 0), 0);
-    const ready = !!(CRM && DOCS);
+    const ready = !!(CRM && DOCS) || !can("sales");
     const tile = (k, ic, n, l, sub, tone) => `<button type="button" class="dt ${tone || ""}" data-go="${k}"><span class="di">${si(ic)}</span><b>${ready || n ? n : "…"}</b><span>${l}</span>${sub ? `<small>${sub}</small>` : ""}</button>`;
     const b = BILL || {}, cm = CMSG || { wa: {}, sms: {}, meta: {} };
     const steps = [
@@ -151,6 +156,13 @@ async function renderHome() {
     </div>
     <h3 class="hsec">Where to find things</h3>
     <div class="guide">${MENU.filter((m) => m.g).map((m) => `<section class="card2 gd"><h4>${esc(m.g)}</h4><p>${esc(m.d)}</p><ul>${m.items.map(([k, ic, l, h]) => `<li><a href="#" data-go="${k}">${si(ic)}<span><b>${esc(l)}</b><small>${esc(h || "")}</small></span></a></li>`).join("")}</ul></section>`).join("")}</div>`;
+    // Staff see only the tiles, shortcuts and lists for the sections their role can open.
+    const QA = { quote: "quotes", invoice: "invoices", cert: "certs", lead: "crm" };
+    p.querySelectorAll(".dt[data-go]").forEach((x) => { if (!canSee(x.dataset.go)) x.remove(); });
+    p.querySelectorAll("[data-qa]").forEach((x) => { if (!canSee(QA[x.dataset.qa])) x.remove(); });
+    p.querySelectorAll(".hg>section").forEach((s, i) => { if ((i < 2 && !can("sales")) || (i == 2 && !ME.owner)) s.remove(); });
+    p.querySelectorAll(".guide li a[data-go]").forEach((a) => { if (!canSee(a.dataset.go)) a.closest("li").remove(); });
+    p.querySelectorAll(".guide .gd, .hg, .dts").forEach((s) => { if (!s.querySelector("li,section,.dt")) s.remove(); });
     p.querySelectorAll("[data-qa]").forEach((x) => (x.onclick = () => quick(x.dataset.qa)));
     p.querySelectorAll("[data-crm]").forEach((x) => (x.onclick = (e) => { e.preventDefault(); openContact(x.dataset.crm); }));
     p.querySelectorAll("[data-doc]").forEach((x) => (x.onclick = (e) => { e.preventDefault(); const d = DOCS.find((y) => y.id == x.dataset.doc); if (!d) return; cur = d.type == "invoice" ? "invoices" : "quotes"; DED = JSON.parse(JSON.stringify(d)); side(); renderDocEditor(); scrollTo(0, 0); }));
