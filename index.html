@@ -196,7 +196,7 @@
 /* Load content saved in the admin panel, then start the page. Falls back to js/data.js if it is slow or unavailable. */
 (function(){var started=false;function start(){if(started)return;started=true;var s=document.createElement("script");s.src="/js/main.js";document.body.appendChild(s)}
 var t=setTimeout(start,2500);
-fetch("/api/content",{cache:"no-store"}).then(function(r){return r.ok?r.json():{}}).then(function(c){if(!started)applyContent(c)}).catch(function(){}).then(function(){clearTimeout(t);start()})})();
+fetch("/api/content?v=2",{cache:"no-store"}).then(function(r){return r.ok?r.json():{}}).then(function(c){if(!started)applyContent(c)}).catch(function(){}).then(function(){clearTimeout(t);start()})})();
 </script>
 </body>
 </html>

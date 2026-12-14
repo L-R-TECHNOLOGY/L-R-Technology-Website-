@@ -259,7 +259,7 @@ function nextCertNo(domain,skip){const code=DCODE[domain]||"IN",yr=new Date().ge
  return pre+String(max+1).padStart(4,"0")}
 
 /* ---------- API ---------- */
-async function api(path,opt={}){const r=await fetch("/api/admin/"+path,{...opt,headers:{"content-type":"application/json",...(TOKEN?{authorization:"Bearer "+TOKEN}:{})}});const d=await r.json().catch(()=>({}));
+async function api(path,opt={}){const get=!opt.method||opt.method=="GET",r=await fetch("/api/admin/"+path+(get?(path.includes("?")?"&":"?")+"v=2":""),{...(get?{cache:"no-store"}:{}),...opt,headers:{"content-type":"application/json",...(TOKEN?{authorization:"Bearer "+TOKEN}:{})}});const d=await r.json().catch(()=>({}));
 if(r.status==401&&path!="login"){logout("Your session ended. Please log in again.");throw new Error(d.error||"Please log in again.")}
 if(!r.ok)throw new Error(d.error||"Something went wrong ("+r.status+").");return d}
 function toast(t,bad){const e=$("#toast");e.textContent=t;e.className="toast on"+(bad?" err":"");clearTimeout(e._t);e._t=setTimeout(()=>e.className="toast",3200)}
@@ -275,7 +275,7 @@ function logout(msg){TOKEN="";sessionStorage.removeItem("lrt-admin");$("#app").h
 $("#lo").onclick=()=>{if(dirty()&&!confirm("You have unsaved changes. Log out anyway?"))return;logout()};
 
 async function enter(user){
- const c=await fetch("/api/content",{cache:"no-store"}).then(r=>r.ok?r.json():{}).catch(()=>({}));applyContent(c);
+ const c=await fetch("/api/content?v=2",{cache:"no-store"}).then(r=>r.ok?r.json():{}).catch(()=>({}));applyContent(c);
  for(const k in SCH){SAVED[k]=JSON.stringify(CMS[k].get());DATA[k]=JSON.parse(SAVED[k])}
  $("#who").textContent="Signed in as "+user;$("#login").hidden=true;$("#app").hidden=false;side();render();Object.keys(APPS).forEach(t=>loadApps(t));if(window.crmLoad)crmLoad()}
 

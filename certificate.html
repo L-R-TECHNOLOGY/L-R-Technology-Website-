@@ -279,8 +279,8 @@ async function boot(){
  const no=new URLSearchParams(location.search).get("no")||"";
  // Admins (logged in) can preview drafts; everyone else sees only saved, valid certificates.
  const token=sessionStorage.getItem("lrt-admin");
- const admin=!!token&&(await fetch("/api/admin/me",{headers:{authorization:"Bearer "+token}}).then(r=>r.ok,()=>false));
- const content=await fetch("/api/content",{cache:"no-store"}).then(r=>r.ok?r.json():{}).catch(()=>({}));applyContent(content);
+ const admin=!!token&&(await fetch("/api/admin/me?v=2",{headers:{authorization:"Bearer "+token}}).then(r=>r.ok,()=>false));
+ const content=await fetch("/api/content?v=2",{cache:"no-store"}).then(r=>r.ok?r.json():{}).catch(()=>({}));applyContent(content);
  let c=null,draft=false;
  if(admin)try{const p=JSON.parse(sessionStorage.getItem("lrt-cert-preview")||"null");if(p&&String(p.no).toUpperCase()==no.toUpperCase()){c=p;draft=!!p._draft}}catch{}
  const saved=CERTS.find(x=>String(x.no).toUpperCase()==no.toUpperCase());

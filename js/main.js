@@ -254,7 +254,8 @@ function formDialog(form,small,headFn,opts={}){const d=document.createElement("d
   cons("I confirm these details are correct and agree to pay L R Technology Services Pvt. Ltd. this amount.")+
   `<div class="f cta"><button class="btn b1" type="submit">${I("lock")} Pay securely</button></div><div class="ok"></div><p class="f paynote">${I("shield")} Payments are processed securely by Razorpay. UPI, cards, net banking and wallets are accepted. We never see your card or bank details.</p>`;
  const amt=f.querySelector("[name=amount]");amt.min="1";amt.step="0.01";amt.inputMode="decimal";
- let CFG=null;const cfg=async()=>CFG||(CFG=await fetch("/api/pay/config").then(r=>r.json()).catch(()=>({enabled:false})));
+ // Ask the server every time until payments are confirmed on (a failed check is not remembered).
+ let CFG=null;const cfg=async()=>{if(CFG&&CFG.enabled)return CFG;const c=await fetch("/api/pay/config?v=2",{cache:"no-store"}).then(r=>r.json()).catch(()=>({enabled:false}));if(c.enabled)CFG=c;return c};
  const fmt=v=>"₹"+Number(v).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
  const openPay=formDialog(f,"Secure online payment",()=>{const v=+amt.value;return ["Pay L R Technology",`<div class="jm"><span>${I("shield")} Secured by Razorpay</span>${v>0?`<span>${fmt(v)}</span>`:""}</div>`]});
  amt.addEventListener("input",()=>{const s=f.closest("dialog").querySelector(".jdmeta .jm");if(s){const v=+amt.value;s.innerHTML=`<span>${I("shield")} Secured by Razorpay</span>${v>0?`<span>${fmt(v)}</span>`:""}`}});

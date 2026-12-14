@@ -39,7 +39,7 @@ body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:#d9dfeb;col
   const q=new URLSearchParams(location.search),id=q.get("id")||"",stage=document.getElementById("stage");
   const fail=t=>{stage.innerHTML=`<div class="box"><h2 style="margin-top:0">Document not found</h2><p>${t}</p><p><a href="/">Go to the L R Technology website</a></p></div>`};
   if(!/^[A-Za-z0-9_-]{16,40}$/.test(id))return fail("This link is incomplete. Please check the link or scan the QR code again.");
-  let d;try{const r=await fetch("/api/doc/"+encodeURIComponent(id));d=await r.json();if(!r.ok)return fail(d.error||"This document is not available.")}catch{return fail("Could not load the document. Check your internet connection and try again.")}
+  let d;try{const r=await fetch("/api/doc/"+encodeURIComponent(id)+"?v=2");d=await r.json();if(!r.ok)return fail(d.error||"This document is not available.")}catch{return fail("Could not load the document. Check your internet connection and try again.")}
   const {doc,co,payEnabled}=d,link=location.origin+"/doc?id="+id,t=LRTDoc.totals(doc),isInv=doc.type=="invoice";
   document.title=(isInv?"Invoice ":"Quotation ")+doc.no+" | L R Technology";
   const payLink=payEnabled?location.origin+(isInv?`/?amount=${t.total}&for=${encodeURIComponent("Invoice "+doc.no)}&doc=${encodeURIComponent(id)}#pay`:`/?for=${encodeURIComponent("Advance for quotation "+doc.no)}#pay`):"";
