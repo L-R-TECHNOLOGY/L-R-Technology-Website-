@@ -323,6 +323,9 @@ products:{label:"Products",icon:"layers",desc:"Cards in the Products section. Wi
  fields:[["t","Product name","text",1],["icon","Icon","select",0,ICONS],["d","Description","area",1],["url","Website link (optional)","url"],["label","Link text (optional)","text"]]},
 clients:{label:"Election projects",icon:"clipboard",desc:"“Success and impact journey” cards on the Election page. Add only clients who have given permission.",title:c=>c.n||"New project",sub:c=>[c.y,c.l].filter(Boolean).join(" · "),thumb:c=>c.ph,blank:{y:"",n:"",l:"",s:"",b:"",ph:"",demo:false},
  fields:[["n","Client / organization","text",1],["y","Year","text"],["l","Location","text"],["s","Services delivered (comma separated)","text",0,"e.g. Field operations, Event management"],["ph","Photo","image"],["b","Short story","area"],["demo","Mark as sample (shows a “sample layout” note)","check"]]},
+elphotos:{label:"Election service photos",icon:"image",desc:"Photos on the “Our election management services” cards on the Election page. Pick a service and upload a photo; services without a photo show the built-in illustration. Wide (landscape) photos look best, about 1600 × 1000 px.",title:x=>x.s||"Choose a service",sub:x=>x.ph?"Photo added":"No photo yet",thumb:x=>x.ph,blank:{s:"",ph:""},
+ onNew:()=>{const ts=ELS.filter(e=>!e.hidden).map(e=>e.title),used=(DATA.elphotos||[]).map(x=>x.s);return {s:ts.find(t=>!used.includes(t))||ts[0]}},
+ fields:[["s","Election service","select",1,ELS.filter(e=>!e.hidden).map(e=>e.title)],["ph","Photo","image",1]]},
 impact:{label:"Impact figures",icon:"chart",desc:"Numbers above the election project cards. Use verified figures only; the strip is hidden when empty.",title:k=>(k.v||"")+" "+(k.l||"")||"New figure",blank:{v:"",l:""},
  fields:[["v","Value","text",1,"e.g. 120+"],["l","Label","text",1,"e.g. Field staff deployed"]]},
 offices:{label:"Our offices",icon:"pin",desc:"Offices in the “Our Presence Across India” section of the Contact page. Each office gets a pin on the India map, on its city (or the state capital). The Head Office is always shown first; the section is hidden when empty.",title:o=>(o.city||o.state||"New office")+(o.type?" · "+o.type:""),sub:o=>[o.state,o.addr].filter(Boolean).join(" — "),blank:{type:"Branch Office",state:"Odisha",city:"",addr:"",phone:"",email:"",map:"",pos:""},
@@ -366,7 +369,7 @@ $("#lo").onclick=()=>{if(dirty()&&!confirm("You have unsaved changes. Log out an
 /* Who is signed in, and which menu sections they can open. The server checks the same areas on every request. */
 let ME=null;
 const AREA_OF={crm:"sales",crminbox:"sales",quotes:"sales",invoices:"sales",payments:"sales",contact:"apps",internship:"apps",job:"apps",certs:"certs",certset:"certs",
- team:"website",vac:"website",logos:"website",products:"website",clients:"website",impact:"website",offices:"website",msgset:"settings",billset:"settings",paygw:"settings",brand:"settings",staff:"owner"};
+ team:"website",vac:"website",logos:"website",products:"website",clients:"website",elphotos:"website",impact:"website",offices:"website",msgset:"settings",billset:"settings",paygw:"settings",brand:"settings",staff:"owner"};
 const can=a=>!!ME&&(ME.owner||(a!="owner"&&ME.areas.includes(a)));
 const canSee=k=>!AREA_OF[k]||can(AREA_OF[k]);
 async function enter(p){

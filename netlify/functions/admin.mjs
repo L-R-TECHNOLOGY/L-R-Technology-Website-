@@ -13,7 +13,7 @@ import {
 
 export const config = { path: "/api/admin/*" };
 
-const KEYS = ["team", "vac", "certs", "logos", "products", "clients", "impact", "offices"];
+const KEYS = ["team", "vac", "certs", "logos", "products", "clients", "impact", "offices", "elphotos"];
 const SESSION_HOURS = 12;
 const MAX_TRIES = 8;
 const LOCK_MS = 15 * 60 * 1000;
@@ -171,6 +171,7 @@ export default async (req, context) => {
       }
     }
     const content = (await store.get("content", { type: "json" })) || {};
+    if (key === "elphotos") value = items.filter((x) => x && /^\/api\/media\/[a-z0-9-]+$/.test(String(x.ph || ""))).map((x) => ({ s: String(x.s || "").slice(0, 120), ph: String(x.ph) }));
     if (key === "certs") value = items.map((c) => ({ ...c, em: String(c?.em || "").trim().slice(0, 120) }));
     content[key] = value;
     content.updated = new Date().toISOString();

@@ -732,3 +732,11 @@ h3,h4{font-weight:600;letter-spacing:-.015em}
 .kick,.gp-k,.gpt,.ptot small{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-weight:700;letter-spacing:.08em}
 body{font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
 .lead,p{letter-spacing:-.005em}
+
+/* Election service photos (uploaded in admin): zoom on hover, soft shade under the icon badge */
+.ep .epi{position:absolute;inset:0;display:block;overflow:hidden;background:#0a1a3b}
+.ep .epi img{width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.es:hover .ep .epi img{transform:scale(1.06)}
+.ep .epi::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0a1a3b00 50%,#0a1a3b26 70%,#0a1a3b99 100%);pointer-events:none}
+.ep .ic{z-index:1}
+#emd .ep .epi::after{background:linear-gradient(180deg,#0a1a3b00 70%,#0a1a3b40)}

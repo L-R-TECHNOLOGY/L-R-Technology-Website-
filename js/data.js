@@ -71,6 +71,7 @@ certs:{get:()=>CERTS.map(c=>({...c})),set:a=>CERTS.splice(0,CERTS.length,...a)},
 logos:{get:()=>CLIENT_LOGOS.map(c=>({n:c.n||"",logo:c.logo||""})),set:a=>CLIENT_LOGOS.splice(0,CLIENT_LOGOS.length,...a)},
 products:{get:()=>PR.map(p=>({icon:p[0],t:p[1],d:p[2],url:p[3]||"",label:p[4]||""})),set:a=>PR.splice(0,PR.length,...a.map(p=>[p.icon||"layers",p.t,p.d,p.url||"",p.label||(p.url||"").replace(/^https?:\/\//,"").replace(/\/$/,"")]))},
 clients:{get:()=>CLIENTS.map(c=>({y:c.y||"",n:c.n||"",l:c.l||"",s:(c.s||[]).join(", "),b:c.b||"",ph:c.ph||"",demo:!!c.demo})),set:a=>CLIENTS.splice(0,CLIENTS.length,...a.map(c=>({...c,s:String(c.s||"").split(",").map(x=>x.trim()).filter(Boolean)})))},
+elphotos:{get:()=>ELS.filter(e=>e.photo).map(e=>({s:e.title,ph:e.photo})),set:a=>{ELS.forEach(e=>e.photo="");a.forEach(x=>{const e=ELS.find(y=>y.title==x.s);if(e&&x.ph)e.photo=x.ph})}},
 impact:{get:()=>IMPACT.map(k=>({v:k[0],l:k[1]})),set:a=>IMPACT.splice(0,IMPACT.length,...a.map(k=>[k.v,k.l]))},
 offices:{get:()=>OFFICES.map(o=>({type:o.type||"Branch Office",state:OFFICE_STATES[o.state]?o.state:"Odisha",city:o.city||"",addr:o.addr||"",phone:o.phone||"",email:o.email||"",map:o.map||"",pos:o.pos||""})).sort((x,y)=>(/head/i.test(y.type)?1:0)-(/head/i.test(x.type)?1:0)),set:a=>OFFICES.splice(0,OFFICES.length,...a)}};
 /* Certificate signature settings (set in admin → Certificate signature). */
