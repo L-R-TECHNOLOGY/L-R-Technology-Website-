@@ -40,10 +40,11 @@ faq("#fq",[["Do SMS credits expire?","No. Credits stay in your account for as lo
 
 /* ---------- Team ---------- */
 const ini=n=>n.split(" ").map(w=>w[0]).slice(0,2).join("").toUpperCase();
-{const pic=m=>m.ph?`<img src="${esc(m.ph)}" alt="${esc(m.n)}" loading="lazy" onload="if(this.naturalHeight>this.naturalWidth*1.15)this.classList.add(&quot;tall&quot;)" onerror="this.outerHTML='<div class=&quot;av&quot; aria-hidden=&quot;true&quot;>${esc(ini(m.n))}</div>'">`:`<div class="av" aria-hidden="true">${esc(ini(m.n))}</div>`;
+{const pic=m=>m.ph?`<img src="${esc(m.ph)}" alt="${esc(m.n)}" loading="lazy" onerror="this.outerHTML='<div class=&quot;av&quot; aria-hidden=&quot;true&quot;>${esc(ini(m.n))}</div>'">`:`<div class="av" aria-hidden="true">${esc(ini(m.n))}</div>`;
  const LEAD=/director|founder|ceo|chair|managing|proprietor/i,leads=TEAM.filter(m=>LEAD.test(m.r||"")),rest=TEAM.filter(m=>!LEAD.test(m.r||""));
- const card=(m,L)=>`<article class="tm rv tmL"><div class="ph">${pic(m)}<span class="tmlb">${L?`${I("award")} Leadership`:`${I("users")} Team`}</span></div><div class="tb"><h3>${esc(m.n)}</h3><b>${esc(m.r)}</b>${m.b?`<p>${esc(m.b)}</p>`:""}<div class="sl">${m.li?`<a href="${esc(m.li)}" target="_blank" rel="noopener" aria-label="LinkedIn profile of ${esc(m.n)}">${I("share")}</a>`:""}${m.em?`<a href="mailto:${esc(m.em)}" aria-label="Email ${esc(m.n)}">${I("mail")}</a>`:""}</div></div></article>`;
- $("#tmg").innerHTML=`<div class="tmg2">${leads.map(m=>card(m,1)).join("")}${rest.map(m=>card(m)).join("")}</div>`}
+ const card=m=>{const sl=(m.li?`<a href="${esc(m.li)}" target="_blank" rel="noopener" aria-label="LinkedIn profile of ${esc(m.n)}">${I("share")}</a>`:"")+(m.em?`<a href="mailto:${esc(m.em)}" aria-label="Email ${esc(m.n)}">${I("mail")}</a>`:"");
+  return `<article class="tc rv">${pic(m)}<div class="tci"><h3>${esc(m.n)}</h3><span class="tcr">${esc(m.r)}</span>${m.b?`<p>${esc(m.b)}</p>`:""}${sl?`<div class="tcs">${sl}</div>`:""}</div></article>`};
+ $("#tmg").innerHTML=`<div class="tcg">${leads.concat(rest).map(card).join("")}</div>`}
 
 /* ---------- Client logos marquee ---------- */
 (function(){let L=CLIENT_LOGOS.length?CLIENT_LOGOS:Array.from({length:8},()=>({n:"Your client"}));const B=L;while(L.length<8)L=L.concat(B);

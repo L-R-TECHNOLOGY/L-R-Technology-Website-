@@ -11,6 +11,9 @@ Object.assign(ICO, {
   arrow: "M5 12h14M13 6l6 6-6 6",
   globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
   image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9.5a1.5 1.5 0 1 0 0-.01",
+  cal: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
+  sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
+  moon: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",
 });
 
 /* Menu: [key, icon, label, hint] grouped by what the work is about. */
@@ -135,8 +138,18 @@ async function renderHome() {
     ];
     const done = steps.filter((s) => s[0]).length;
     const recent = crm.slice(0, 6), rdocs = docs.slice().sort((a, b) => String(b.created).localeCompare(String(a.created))).slice(0, 6);
-    p.innerHTML = `<div class="hh"><div><h2>${hello()}!</h2><p>${new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · Here is what needs your attention.</p></div>
-    <div class="qa"><button class="btn b3 sm" type="button" data-qa="quote">${si("plus")} New quotation</button><button class="btn b3 sm" type="button" data-qa="invoice">${si("plus")} New invoice</button><button class="btn b4 sm" type="button" data-qa="cert">${si("award")} New certificate</button><button class="btn b4 sm" type="button" data-qa="lead">${si("users")} Add lead</button></div></div>
+    const hr = new Date().getHours(), night = hr < 6 || hr >= 18;
+    const nm = String((typeof ME !== "undefined" && ME && ME.name) || "").trim(), first = nm && nm != "Administrator" ? nm.split(/\s+/)[0] : "";
+    const pill = (k, n, l, tone) => n ? `<button type="button" class="hp ${tone || ""}" data-go="${k}"><b>${n}</b> ${l}</button>` : "";
+    const pills = ready ? pill("crm", leads, leads == 1 ? "new lead" : "new leads") + pill("crm", due, due == 1 ? "follow-up due" : "follow-ups due", "warn") + pill("crminbox", unread, unread == 1 ? "unread message" : "unread messages") + pill("invoices", unpaid.length, unpaid.length == 1 ? "unpaid invoice" : "unpaid invoices", "warn") : "";
+    const qb = (k, c, ic, l, h) => `<button class="qb ${c}" type="button" data-qa="${k}"><span class="qi">${si(ic)}</span><span class="qt"><b>${l}</b><small>${h}</small></span><i>${si("plus")}</i></button>`;
+    p.innerHTML = `<section class="hero"><div class="hx">
+      <span class="hdate">${si("cal")} ${new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span>
+      <h2>${hello()}${first ? ", " + esc(first) : ""}!</h2>
+      <p class="hsub">${!ready ? "Loading today's summary…" : pills ? "Here is what needs your attention today." : "You're all caught up. Nothing is waiting for you right now."}</p>
+      ${pills ? `<div class="hps">${pills}</div>` : ""}</div>
+      <div class="hart" aria-hidden="true">${si(night ? "moon" : "sun")}</div></section>
+    <div class="qa">${qb("quote", "q1", "clipboard", "New quotation", "Price a job for a client")}${qb("invoice", "q2", "card", "New invoice", "Bill a client and get paid")}${qb("cert", "q3", "award", "New certificate", "Issue an intern certificate")}${qb("lead", "q4", "users", "Add lead", "Save a new enquiry")}</div>
     <div class="dts">
       ${tile("crm", "users", leads, "New leads", due ? `<em>${due} follow-up${due > 1 ? "s" : ""} due today</em>` : "Waiting for first contact", "bl")}
       ${tile("crminbox", "inbox", unread, "Unread messages", "WhatsApp and website", unread ? "or" : "")}
@@ -160,6 +173,9 @@ async function renderHome() {
     const QA = { quote: "quotes", invoice: "invoices", cert: "certs", lead: "crm" };
     p.querySelectorAll(".dt[data-go]").forEach((x) => { if (!canSee(x.dataset.go)) x.remove(); });
     p.querySelectorAll("[data-qa]").forEach((x) => { if (!canSee(QA[x.dataset.qa])) x.remove(); });
+    p.querySelectorAll(".hp[data-go]").forEach((x) => { if (!canSee(x.dataset.go)) x.remove(); });
+    const hps = p.querySelector(".hps"); if (hps && !hps.children.length) { hps.remove(); p.querySelector(".hsub").textContent = "You're all caught up. Nothing is waiting for you right now."; }
+    const qa = p.querySelector(".qa"); if (qa) { if (!qa.children.length) qa.remove(); else qa.style.setProperty("--n", qa.children.length); }
     p.querySelectorAll(".hg>section").forEach((s, i) => { if ((i < 2 && !can("sales")) || (i == 2 && !ME.owner)) s.remove(); });
     p.querySelectorAll(".guide li a[data-go]").forEach((a) => { if (!canSee(a.dataset.go)) a.closest("li").remove(); });
     p.querySelectorAll(".guide .gd, .hg, .dts").forEach((s) => { if (!s.querySelector("li,section,.dt")) s.remove(); });
@@ -190,9 +206,29 @@ css.textContent = `
 .crumb .cb a{color:var(--blue);font-weight:700;text-decoration:none}.crumb .cb i{font-style:normal;opacity:.6;margin:0 3px}.crumb .cb b{color:var(--text)}
 .crumb .ch{flex-basis:100%;display:none}
 .crumb .mbtn{display:none;align-items:center;gap:6px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:700 14px inherit;font-family:inherit;cursor:pointer}
-.hh{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
-.hh h2{font-size:30px;margin:0}.hh p{margin:4px 0 0;color:var(--muted)}
-.qa{display:flex;gap:8px;flex-wrap:wrap}
+.hero{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:26px 30px;margin-bottom:14px;border-radius:24px;color:#fff;background:linear-gradient(120deg,#1e40af 0%,#2563eb 48%,#6d28d9 100%);box-shadow:0 26px 50px -30px #1d4ed8cc}
+.hero::before,.hero::after{content:"";position:absolute;z-index:-1;border-radius:50%;pointer-events:none}
+.hero::before{width:340px;height:340px;right:-90px;top:-150px;background:radial-gradient(circle,#ffffff2e,#ffffff00 70%)}
+.hero::after{width:220px;height:220px;left:38%;bottom:-150px;background:radial-gradient(circle,#a78bfa55,#a78bfa00 70%)}
+.hx{min-width:0}
+.hdate{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:#ffffff24;border:1px solid #ffffff30;font-size:12.5px;font-weight:700;letter-spacing:.01em}
+.hdate .si{font-size:14px}
+.hero h2{margin:12px 0 4px;font-size:34px;line-height:1.1;letter-spacing:-.025em;color:#fff}
+.hsub{margin:0;color:#dbeafe;font-size:15px}
+.hps{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.hp{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:0;border-radius:11px;background:#fff;color:#1e293b;font:600 13px/1.2 inherit;font-family:inherit;cursor:pointer;box-shadow:0 6px 16px -8px #0f172a66;transition:transform .15s}
+.hp:hover{transform:translateY(-1px)}.hp b{color:#2563eb;font-weight:800}.hp.warn b{color:#d97706}
+.hart{flex:none;display:grid;place-items:center;width:104px;height:104px;border-radius:30px;background:#ffffff1f;border:1px solid #ffffff2e;transform:rotate(-6deg);color:#fde68a}
+.hart .si{font-size:54px}
+.qa{--n:4;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px;margin-bottom:20px}
+.qb{--qc:#2563eb;display:flex;align-items:center;gap:12px;min-width:0;padding:14px 14px 14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--text);box-shadow:var(--sh);font-family:inherit;text-align:left;cursor:pointer;transition:transform .15s,border-color .15s}
+.qb:hover{transform:translateY(-2px);border-color:var(--qc)}
+.qb.q2{--qc:#16a34a}.qb.q3{--qc:#7c3aed}.qb.q4{--qc:#ea580c}
+.qi{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:13px;background:color-mix(in srgb,var(--qc) 13%,transparent);color:var(--qc)}
+.qi .si{font-size:22px}
+.qt{display:grid;min-width:0}.qt b{font-size:14.5px}.qt small{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qb>i{flex:none;margin-left:auto;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--muted);transition:background .15s,color .15s}
+.qb>i .si{font-size:15px}.qb:hover>i{background:var(--qc);color:#fff}
 .dts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
 .dt{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"i n" "i l" "i s";column-gap:14px;align-items:center;text-align:left;padding:18px;border-radius:18px;border:1px solid var(--line);background:var(--card);box-shadow:var(--sh);color:var(--text);font-family:inherit;cursor:pointer;transition:transform .15s,border-color .15s}
 .dt:hover{transform:translateY(-2px);border-color:var(--blue)}
@@ -225,7 +261,8 @@ css.textContent = `
 .gd li a:hover{background:var(--soft)}
 .gd li a .si{color:var(--blue);margin-top:2px;flex:none}
 .gd li a span{display:grid}.gd li a b{font-size:13.5px}.gd li a small{color:var(--muted);font-size:12.5px;line-height:1.45}
-@media(max-width:1150px){.dts,.hg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1150px){.dts,.hg,.qa{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.hero{padding:22px 20px}.hero h2{font-size:27px}.hart{display:none}.qa{grid-template-columns:1fr}}
 @media(max-width:860px){
  .lay{grid-template-columns:1fr}
  .side{display:none;position:static;grid-template-columns:1fr;max-height:none}

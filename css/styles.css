@@ -688,3 +688,23 @@ nav#nv .nvc a.el:hover::before,nav#nv .nvc a.el:focus-visible::before{left:135%}
   .tab{flex:0 0 auto;scroll-snap-align:start;white-space:nowrap}
   .tab[aria-selected=true]::after{display:none}
 }
+
+/* Team: tall photo cards with the name and role over a dark fade */
+.tcg{display:flex;flex-wrap:wrap;justify-content:center;gap:24px}
+.tc{position:relative;overflow:hidden;width:300px;aspect-ratio:3/4;border-radius:24px;background:linear-gradient(160deg,#1e3a8a,#06b6d4);border:1px solid #ffffff1f;box-shadow:0 30px 60px -30px #0a1a3bb3;isolation:isolate;transition:transform .35s,box-shadow .35s}
+.tc:nth-child(4n+2){background:linear-gradient(160deg,#4c1d95,#6366f1)}.tc:nth-child(4n+3){background:linear-gradient(160deg,#065f46,#14b8a6)}.tc:nth-child(4n){background:linear-gradient(160deg,#9a3412,#f59e0b)}
+.tc:hover{transform:translateY(-6px);box-shadow:0 36px 70px -30px #2563eb99}
+.tc>img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:50% 18%;transition:transform .6s}
+.tc:hover>img{transform:scale(1.05)}
+.tc>.av{position:absolute;inset:0 0 30%;z-index:-2;display:grid;place-items:center;color:#fff;font-size:64px;font-weight:800;letter-spacing:-.02em}
+.tc::after{content:"";position:absolute;inset:auto 0 0;z-index:-1;height:55%;background:linear-gradient(180deg,#0b122000 0%,#0b1220b3 45%,#0b1220f2 100%)}
+.tci{position:absolute;inset:auto 0 0;padding:20px 18px 22px;text-align:center;color:#fff}
+.tci h3{margin:0;font-size:21px;font-weight:800;line-height:1.2;letter-spacing:-.01em;color:#fff}
+.tcr{display:block;margin-top:6px;color:#cbd5e1;font-size:14px;font-weight:500}
+.tci p{margin:8px 0 0;color:#e2e8f0cc;font-size:13px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tcs{display:flex;justify-content:center;gap:8px;max-height:0;opacity:0;overflow:hidden;transition:max-height .35s,opacity .35s,margin .35s}
+.tc:hover .tcs,.tc:focus-within .tcs{max-height:44px;opacity:1;margin-top:12px}
+.tcs a{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ffffff1f;border:1px solid #ffffff33;color:#fff;font-size:15px;transition:background .2s}
+.tcs a:hover{background:var(--blue);border-color:var(--blue)}
+@media(hover:none){.tcs{max-height:44px;opacity:1;margin-top:12px}}
+@media(max-width:680px){.tc{width:min(320px,100%)}}
