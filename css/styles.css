@@ -740,3 +740,16 @@ body{font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
 .ep .epi::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0a1a3b00 50%,#0a1a3b26 70%,#0a1a3b99 100%);pointer-events:none}
 .ep .ic{z-index:1}
 #emd .ep .epi::after{background:linear-gradient(180deg,#0a1a3b00 70%,#0a1a3b40)}
+
+/* Election form: typed district when "Other / not listed" is picked */
+.dother{margin-top:8px}
+
+/* Client logos: highlighted heading and a soft glowing band */
+#clients{position:relative;overflow:hidden;isolation:isolate;padding:64px 0 56px;background:radial-gradient(60% 80% at 15% 0%,color-mix(in srgb,var(--blue) 10%,transparent),transparent 70%),radial-gradient(50% 70% at 90% 100%,#22c55e14,transparent 70%),var(--bg)}
+#clients::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(color-mix(in srgb,var(--blue) 18%,transparent) 1px,transparent 1px);background-size:22px 22px;-webkit-mask-image:radial-gradient(ellipse at center,#000 20%,transparent 70%);mask-image:radial-gradient(ellipse at center,#000 20%,transparent 70%);opacity:.6}
+.clh{margin-bottom:30px}
+.clh h2{font-size:clamp(26px,3.2vw,38px);margin-bottom:10px}
+.clh mark{color:inherit;padding:0 .12em;border-radius:.2em;background:linear-gradient(100deg,transparent 2%,#4ade8073 4%,#22d3ee59 96%,transparent 98%) 0 88%/100% 42% no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.clh .lead{font-size:16px;margin:0 auto;max-width:600px}
+#clients .mi{box-shadow:0 14px 30px -22px #0a1a3b66}
+#clients .mi:hover{border-color:var(--blue);box-shadow:0 18px 36px -20px #2563eb66}
