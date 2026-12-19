@@ -721,13 +721,14 @@ nav#nv .nvc a.el:hover::before,nav#nv .nvc a.el:focus-visible::before{left:135%}
 .tmroles li:nth-child(2) span{background:#7c3aed1f;color:#7c3aed}.tmroles li:nth-child(3) span{background:#ea580c1f;color:#ea580c}.tmroles li:nth-child(4) span{background:#16a34a1f;color:#16a34a}
 .tmroles svg{width:1em;height:1em}
 
-/* Typography: Poppins for headings and big numbers, Inter for body text */
-h1,h2,h3,h4,.stat b,.mkk b,.epr b,.pamt input,.pamt>span{font-family:"Poppins","Inter",system-ui,sans-serif}
-h1{font-weight:700;letter-spacing:-.025em;line-height:1.1}
-h2{font-weight:700;letter-spacing:-.02em;line-height:1.18}
-h3,h4{font-weight:600;letter-spacing:-.01em}
-.stat b,.mkk b,.epr b{font-weight:700}
-.tmhd h2{letter-spacing:-.025em}
+/* Typography: Space Grotesk for headings and big numbers, Inter for body text, JetBrains Mono for small labels */
+h1,h2,h3,h4,.stat b,.mkk b,.epr b,.pamt input,.pamt>span{font-family:"Space Grotesk","Inter",system-ui,sans-serif}
+h1{font-weight:700;letter-spacing:-.035em;line-height:1.05}
+h2{font-weight:700;letter-spacing:-.03em;line-height:1.12}
+h3,h4{font-weight:600;letter-spacing:-.015em}
+.stat b,.mkk b,.epr b{font-weight:700;letter-spacing:-.02em}
+.tmhd h2{letter-spacing:-.035em}
 .tci h3{font-weight:600}
+.kick,.gp-k,.gpt,.ptot small{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace;font-weight:700;letter-spacing:.08em}
 body{font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
 .lead,p{letter-spacing:-.005em}
