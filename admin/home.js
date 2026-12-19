@@ -332,6 +332,8 @@ css.textContent = `
 .side .sdp{display:none}
 .lay.nosd .side button.sdt>.si{transform:none}
 .lay.nosd .side .sgi{grid-template-rows:1fr}.lay.nosd .side .sgi>div{padding:0;margin:0;border:0}.lay.nosd .side .sgc,.lay.nosd .side .sgn{display:none}.lay.nosd .side button.sg{pointer-events:none}.lay.nosd .side .sgq{display:none}
+.lay.nosd .side button.sg{display:block;width:28px;height:1px;min-height:0;margin:8px auto;padding:0;border-radius:0;background:var(--line);overflow:hidden}.lay.nosd .side button.sg>*{display:none!important}
+.lay.nosd .side .sgi>div{justify-items:center}.lay.nosd .side .sdw{display:grid;justify-items:center}
 .side button{padding:9px 11px;font-size:14px}
 .side button .lb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .side button[data-k=home]{font-weight:800;color:var(--text);background:var(--soft)}
