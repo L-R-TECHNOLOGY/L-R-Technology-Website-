@@ -65,13 +65,13 @@ let SGO = (() => { try { return JSON.parse(localStorage.getItem(SGK)) || {}; } c
 window.side = function () {
   const see = typeof canSee === "function" ? canSee : () => true;
   const btn = ([k, ic, l, h]) => `<button type="button" data-k="${k}" class="${cur == k ? "on" : ""}" title="${esc(h || "")}">${si(ic)}<span class="lb">${esc(l)}</span><span class="ct">${count(k)}</span></button>`;
-  $("#side").innerHTML = MENU.map((m) => ({ ...m, items: m.items.filter((it) => see(it[0])) })).filter((m) => m.items.length).map((m) => {
+  $("#side").innerHTML = `<div class="sdw"><button type="button" class="sdt" id="sdt" title="Shrink or expand the menu">${si("chev")}<span class="lb sdm">Shrink menu</span><span class="lb sdp">Close menu</span></button></div>` + MENU.map((m) => ({ ...m, items: m.items.filter((it) => see(it[0])) })).filter((m) => m.items.length).map((m) => {
     if (!m.g) return m.items.map(btn).join("");
     const here = m.items.some((it) => it[0] == cur), open = here || !!SGO[m.g];
     const nw = m.items.reduce((n, it) => n + (parseInt(String(count(it[0])).replace(/<[^>]*>/g, " ").match(/(\d+)\s*(new|due)/i)?.[1]) || 0), 0);
     const GI = { "Sales & customers": "money", "Applications": "mail", "Certificates": "award", "Website content": "globe", "Settings": "gear" };
     return `<div class="sgw${open ? " op" : ""}${here ? " here" : ""}"><button type="button" class="sg" data-tg="${esc(m.g)}" aria-expanded="${open}" title="${esc(m.d || "")}">${si(GI[m.g] || "layers")}<span>${esc(m.g)}</span>${nw && !open ? `<b class="sgn">${nw}</b>` : `<small class="sgq">${m.items.length}</small>`}<i class="sgc"></i></button><div class="sgi"><div>${m.items.map(btn).join("")}</div></div></div>`;
-  }).join("") + `<div class="sdw"><button type="button" class="sdt" id="sdt" title="Shrink or expand the menu">${si("chev")}<span class="lb sdm">Shrink menu</span><span class="lb sdp">Close menu</span></button></div>`;
+  }).join("");
   $("#bar").classList.toggle("on", !!SCH[cur] && dirty(cur));
   crumb();
 };
@@ -324,7 +324,7 @@ css.textContent = `
 .side .sgi>div{min-height:0;overflow:hidden;display:grid;gap:2px;padding-left:8px;border-left:2px solid transparent;margin:2px 0 4px 25px}
 .side .sgw.op .sgi>div{border-left-color:var(--line)}
 .mt#mtog{display:none!important}
-.side .sdw{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.side .sdw{margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
 .side button.sdt{display:flex;align-items:center;gap:11px;width:100%;padding:7px 10px;border:0;border-radius:12px;background:none;color:var(--muted);font:600 13.5px/1.2 inherit;font-family:inherit;cursor:pointer;text-align:left}
 .side button.sdt:hover{background:var(--soft);color:var(--text)}
 .side button.sdt>.si{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--soft);flex:none;transform:rotate(180deg);transition:transform .25s}
