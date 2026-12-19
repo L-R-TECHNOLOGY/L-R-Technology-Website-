@@ -162,58 +162,81 @@ async function renderHome() {
     const qb = (k, c, ic, l, h) => `<button class="qb ${c}" type="button" data-qa="${k}"><span class="qi">${si(ic)}</span><span class="qt"><b>${l}</b><small>${h}</small></span><i>${si("plus")}</i></button>`;
     /* ----- Detailed sections ----- */
     const ago = (iso) => { if (!iso) return ""; const d = Math.round((Date.now() - new Date(iso)) / 864e5); return d <= 0 ? "today" : d == 1 ? "yesterday" : d < 30 ? d + " days ago" : new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" }); };
+    const sdate = (iso) => iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "2-digit" }) : "–";
     const sec = (need, cls, title, link, body) => `<section class="card2 hc ${cls}" data-need="${need}"><div class="hct"><h3>${title}</h3>${link || ""}</div>${body}</section>`;
     const lnk = (k, t) => `<a href="#" data-go="${k}">${t} ${si("arrow")}</a>`;
     const empty = (t) => `<p class="hm">${t}</p>`;
+    const kv = (items) => `<div class="kv">${items.map(([l, v, c]) => `<div><small>${c ? `<i class="lg ${c}"></i>` : ""}${l}</small><b>${v}</b></div>`).join("")}</div>`;
+    const short = (n) => { n = Math.round(n || 0); return n >= 1e7 ? "₹" + (n / 1e7).toFixed(n >= 1e8 ? 0 : 1).replace(/\.0$/, "") + "Cr" : n >= 1e5 ? "₹" + (n / 1e5).toFixed(n >= 1e6 ? 0 : 1).replace(/\.0$/, "") + "L" : n >= 1e3 ? "₹" + (n / 1e3).toFixed(n >= 1e4 ? 0 : 1).replace(/\.0$/, "") + "k" : "₹" + n; };
     function dash() {
       const paidP = pays.filter((x) => x.status == "Paid" && x.mode != "test"), amt = (x) => (x.amount || 0) / 100;
-      // Money received: last 6 months, one series.
       const mk = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), now = new Date(), months = [];
-      for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push({ k: mk(d), l: d.toLocaleDateString("en-IN", { month: "short" }), y: d.getFullYear(), v: 0, n: 0 }); }
-      paidP.forEach((x) => { const t = x.paidAt || x.created; if (!t) return; const m = months.find((m) => m.k == mk(new Date(t))); if (m) { m.v += amt(x); m.n++; } });
-      const max = Math.max(1, ...months.map((m) => m.v)), six = months.reduce((s, m) => s + m.v, 0), thisM = months[5].v, lastM = months[4].v;
+      for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push({ k: mk(d), l: d.toLocaleDateString("en-IN", { month: "short" }), y: d.getFullYear(), pay: 0, pn: 0, q: 0, qn: 0, iv: 0, ivn: 0, ip: 0, idue: 0 }); }
+      const mOf = (iso) => { if (!iso) return null; const d = new Date(iso); return isNaN(d) ? null : months.find((m) => m.k == mk(d)); };
+      paidP.forEach((x) => { const m = mOf(x.paidAt || x.created); if (m) { m.pay += amt(x); m.pn++; } });
+      const quotes = docs.filter((d) => d.type == "quotation" && d.status != "Cancelled"), inv = docs.filter((d) => d.type == "invoice" && d.status != "Cancelled");
+      quotes.forEach((d) => { const m = mOf(d.date || d.created); if (m) { m.q += +d.total || 0; m.qn++; } });
+      inv.forEach((d) => { const m = mOf(d.date || d.created); if (m) { const t = +d.total || 0, o = owed(d); m.iv += t; m.ivn++; m.ip += t - o; m.idue += o; } });
+      const axis = (mx) => `<div class="cax"><span>${short(mx)}</span><span>${short(mx / 2)}</span><span>₹0</span></div>`;
+      const nice = (v) => { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p; };
+      const h = (v, mx) => (v ? Math.max(2, (v / mx) * 100) : 0) + "%";
+      // 1. Money received
+      const pmx = nice(Math.max(...months.map((m) => m.pay))), six = months.reduce((s2, m) => s2 + m.pay, 0), thisM = months[5].pay, lastM = months[4].pay;
       const delta = lastM ? Math.round(((thisM - lastM) / lastM) * 100) : null;
-      const chart = `<div class="mny"><div class="mnyk"><div><b>${rs(six)}</b><small>Last 6 months</small></div><div><b>${rs(thisM)}</b><small>This month${delta == null ? "" : ` · <em class="${delta >= 0 ? "up" : "down"}">${delta >= 0 ? "▲" : "▼"} ${Math.abs(delta)}% vs last month</em>`}</small></div></div>
-        <div class="mbars" role="img" aria-label="Money received per month, last 6 months">${months.map((m, i) => `<div class="mbar${i == 5 ? " now" : ""}" tabindex="0" data-tip="${m.l} ${m.y}: ${rs(m.v)} · ${m.n} payment${m.n == 1 ? "" : "s"}"><span class="mbv">${i == 5 || m.v == max && m.v ? rs(m.v) : ""}</span><i style="height:${m.v ? Math.max(3, (m.v / max) * 100) : 0}%"></i><span class="mbl">${m.l}</span></div>`).join("")}</div>
-        <table class="sr-only"><caption>Money received per month</caption><tr><th>Month</th><th>Amount</th><th>Payments</th></tr>${months.map((m) => `<tr><td>${m.l} ${m.y}</td><td>${rs(m.v)}</td><td>${m.n}</td></tr>`).join("")}</table></div>`;
-      // Invoices: billed vs collected vs outstanding.
-      const inv = docs.filter((d) => d.type == "invoice" && d.status != "Cancelled"), billed = sum(inv), outst = inv.reduce((s2, d) => s2 + owed(d), 0), coll = Math.max(0, billed - outst);
-      const pc = billed ? Math.round((coll / billed) * 100) : 0;
-      const top = inv.filter((d) => owed(d) > 0).sort((a, b2) => owed(b2) - owed(a)).slice(0, 4);
-      const invBody = inv.length ? `<div class="ivk"><div><small>Billed</small><b>${rs(billed)}</b></div><div><small><i class="dot ok"></i>Collected</small><b>${rs(coll)}</b></div><div><small><i class="dot wn"></i>To collect</small><b>${rs(outst)}</b></div></div>
-        <div class="ivbar" role="img" aria-label="${pc}% of billed amount collected"><i class="ok" style="width:${pc}%"></i><i class="wn" style="width:${100 - pc}%"></i></div><p class="hm" style="margin:6px 0 10px">${pc}% collected</p>
-        ${top.length ? `<ul class="hl">${top.map((d) => `<li><a href="#" data-doc="${esc(d.id)}"><b>${esc(d.no)}</b><span>${esc(d.client.company || d.client.name || "")} · ${esc(d.status)}</span></a><strong>${rs(owed(d))}</strong></li>`).join("")}</ul>` : empty("Every invoice is fully paid.")}` : empty("No invoices yet. Create one with <b>New invoice</b> above.");
-      // Sales pipeline by stage (count and value), one hue.
+      const money = kv([["Last 6 months", rs(six)], ["This month", rs(thisM) + (delta == null ? "" : ` <em class="${delta >= 0 ? "up" : "down"}">${delta >= 0 ? "▲" : "▼"}${Math.abs(delta)}%</em>`)]]) +
+        `<div class="cht">${axis(pmx)}<div class="cpl">${months.map((m, i) => `<div class="cg${i == 5 ? " now" : ""}" tabindex="0" data-tip="${m.l} ${m.y}: ${rs(m.pay)} · ${m.pn} payment${m.pn == 1 ? "" : "s"}"><div class="cbs"><i class="s1" style="height:${h(m.pay, pmx)}"></i></div><span>${m.l}</span></div>`).join("")}</div></div>`;
+      // 2. Quotations vs invoices
+      const qT = quotes.reduce((s2, d) => s2 + (+d.total || 0), 0), iT = inv.reduce((s2, d) => s2 + (+d.total || 0), 0), conv = quotes.length ? Math.round((inv.length / quotes.length) * 100) : null;
+      const qmx = nice(Math.max(...months.map((m) => Math.max(m.q, m.iv))));
+      const qvi = (quotes.length || inv.length) ? kv([["Quotations · " + quotes.length, rs(qT), "qt"], ["Invoices · " + inv.length, rs(iT), "iv"], ["Invoices per quotation", conv == null ? "–" : conv + "%"]]) +
+        `<div class="cht">${axis(qmx)}<div class="cpl">${months.map((m) => `<div class="cg" tabindex="0" data-tip="${m.l} ${m.y} · Quotations ${rs(m.q)} (${m.qn}) · Invoices ${rs(m.iv)} (${m.ivn})"><div class="cbs two"><i class="qt" style="height:${h(m.q, qmx)}"></i><i class="iv" style="height:${h(m.iv, qmx)}"></i></div><span>${m.l}</span></div>`).join("")}</div></div><div class="clg"><span><i class="lg qt"></i>Quotations</span><span><i class="lg iv"></i>Invoices</span></div>` : empty("No quotations or invoices yet.");
+      // 3. Invoices: paid vs due
+      const outst = inv.reduce((s2, d) => s2 + owed(d), 0), coll = Math.max(0, iT - outst), pc = iT ? Math.round((coll / iT) * 100) : 0;
+      const today = typeof todayISO == "function" ? todayISO() : mk(now) + "-" + String(now.getDate()).padStart(2, "0");
+      const unpaidL = inv.filter((d) => owed(d) > 0).sort((x, y) => String(x.due || x.date || "").localeCompare(String(y.due || y.date || "")));
+      const overdue = unpaidL.filter((d) => d.due && d.due < today), odAmt = overdue.reduce((s2, d) => s2 + owed(d), 0);
+      const imx = nice(Math.max(...months.map((m) => m.iv)));
+      const pvd = inv.length ? kv([["Invoiced", rs(iT)], ["Paid", rs(coll), "ok"], ["Due", rs(outst), "wn"], ["Overdue", rs(odAmt), "bd"]]) +
+        `<div class="ivbar" role="img" aria-label="${pc}% of invoiced amount paid"><i class="ok" style="width:${pc}%"></i><i class="wn" style="width:${100 - pc}%"></i></div><p class="hm ivp">${pc}% paid · ${unpaidL.length} invoice${unpaidL.length == 1 ? "" : "s"} with money due</p>` +
+        `<div class="cht">${axis(imx)}<div class="cpl">${months.map((m) => `<div class="cg" tabindex="0" data-tip="${m.l} ${m.y} · Invoiced ${rs(m.iv)} · Paid ${rs(m.ip)} · Due ${rs(m.idue)}"><div class="cbs"><div class="stk" style="height:${h(m.iv, imx)}"><i class="wn" style="flex:${m.idue}"></i><i class="ok" style="flex:${m.ip}"></i></div></div><span>${m.l}</span></div>`).join("")}</div></div><div class="clg"><span><i class="lg ok"></i>Paid</span><span><i class="lg wn"></i>Due</span></div>` : empty("No invoices yet. Create one with <b>New invoice</b> above.");
+      // 4. Unpaid invoices with reminders
+      const mailOn = !!(MAILCFG && MAILCFG.enabled);
+      const rows = unpaidL.slice(0, 10).map((d) => {
+        const od = d.due && d.due < today, days = od ? Math.round((new Date(today) - new Date(d.due)) / 864e5) : 0, em = d.client && d.client.email, ph = d.client && d.client.phone;
+        return `<tr><td><a href="#" data-doc="${esc(d.id)}"><b>${esc(d.no)}</b></a><small>${esc((d.client && (d.client.company || d.client.name)) || "")}</small></td><td>${sdate(d.date)}</td><td>${d.due ? `<span class="${od ? "odue" : ""}">${sdate(d.due)}${od ? ` · ${days}d late` : ""}</span>` : "–"}</td><td class="num">${rs(d.total)}</td><td class="num">${rs((+d.total || 0) - owed(d))}</td><td class="num"><b>${rs(owed(d))}</b></td><td class="rmd">${d.remindedAt ? `<small>Reminded ${ago(d.remindedAt)}${d.reminders > 1 ? " · " + d.reminders + "×" : ""}</small>` : ""}<div><button type="button" class="btn b3 sm2" data-rem="${esc(d.id)}" data-via="email"${em && mailOn ? "" : ` disabled title="${em ? "Connect your email in Billing settings first" : "No client email on this invoice"}"`}>${si("mail")} Email</button><button type="button" class="btn b4 sm2 wab" data-rem="${esc(d.id)}" data-via="whatsapp"${ph ? "" : ` disabled title="No client phone on this invoice"`}>${si("chat")} WhatsApp</button></div></td></tr>`;
+      }).join("");
+      const remind = unpaidL.length ? `<div class="tbw"><table class="dtb"><thead><tr><th>Invoice</th><th>Date</th><th>Due date</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th><th>Send reminder</th></tr></thead><tbody>${rows}</tbody></table></div>${unpaidL.length > 10 ? `<p class="hm" style="margin-top:8px">Showing the 10 oldest of ${unpaidL.length}. ${lnk("invoices", "See all invoices")}</p>` : ""}` : empty("Every invoice is fully paid. Nothing to remind.");
+      // 5. Sales pipeline
       const open = crm.filter((c) => !["Won", "Lost"].includes(c.stage)), wonC = crm.filter((c) => c.stage == "Won"), lostC = crm.filter((c) => c.stage == "Lost");
-      const cval = (a) => a.reduce((s2, c) => s2 + (+c.value || 0), 0), conv = wonC.length + lostC.length ? Math.round((wonC.length / (wonC.length + lostC.length)) * 100) : null;
-      const stg = (typeof CSTAGES != "undefined" ? CSTAGES : ["Lead", "Contacted", "Proposal", "Negotiation", "Won", "Lost"]).map((st) => { const a = crm.filter((c) => c.stage == st); return { st, n: a.length, v: cval(a) }; }), smax = Math.max(1, ...stg.map((x) => x.n));
-      const pipe = crm.length ? `<div class="ivk"><div><small>Open deals</small><b>${open.length}</b></div><div><small>Pipeline value</small><b>${rs(cval(open))}</b></div><div><small>Win rate</small><b>${conv == null ? "–" : conv + "%"}</b></div></div>
-        <ul class="hbar">${stg.map((x) => `<li data-tip="${x.st}: ${x.n} contact${x.n == 1 ? "" : "s"}${x.v ? " · " + rs(x.v) : ""}" tabindex="0"><span>${x.st}</span><div><i class="${x.st == "Lost" ? "mut" : ""}" style="width:${x.n ? Math.max(2, (x.n / smax) * 100) : 0}%"></i></div><b>${x.n}</b></li>`).join("")}</ul>` : empty("No contacts yet. Leads from the website, WhatsApp and lead ads appear here.");
-      // Follow-ups due (today or overdue).
-      const today = typeof todayISO == "function" ? todayISO() : mk(new Date()) + "-" + String(new Date().getDate()).padStart(2, "0"), dueL = crm.filter(dueOf).sort((a, b2) => String(a.next).localeCompare(String(b2.next))).slice(0, 6);
-      const fu = dueL.length ? `<ul class="hl">${dueL.map((c) => `<li><a href="#" data-crm="${esc(c.id)}"><b>${esc(c.name || c.phone)}</b><span>${esc([c.phone, c.stage].filter(Boolean).join(" · "))}</span></a><em class="stg ${c.next < today ? "late" : ""}">${c.next < today ? "Overdue · " + new Date(c.next).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "Today"}</em></li>`).join("")}</ul>` : empty("No follow-ups due. Set a follow-up date on a contact to see it here.");
-      // Recent payments.
-      const rp = paidP.slice().sort((a, b2) => String(b2.paidAt || b2.created).localeCompare(String(a.paidAt || a.created))).slice(0, 6);
+      const cval = (x) => x.reduce((s2, c) => s2 + (+c.value || 0), 0), win = wonC.length + lostC.length ? Math.round((wonC.length / (wonC.length + lostC.length)) * 100) : null;
+      const stg = (typeof CSTAGES != "undefined" ? CSTAGES : ["Lead", "Contacted", "Proposal", "Negotiation", "Won", "Lost"]).map((st) => { const x = crm.filter((c) => c.stage == st); return { st, n: x.length, v: cval(x) }; }), smax = Math.max(1, ...stg.map((x) => x.n));
+      const pipe = crm.length ? kv([["Open deals", open.length], ["Pipeline value", rs(cval(open))], ["Win rate", win == null ? "–" : win + "%"]]) +
+        `<ul class="hbar">${stg.map((x) => `<li data-tip="${x.st}: ${x.n} contact${x.n == 1 ? "" : "s"}${x.v ? " · " + rs(x.v) : ""}" tabindex="0"><span>${x.st}</span><div><i class="${x.st == "Lost" ? "mut" : ""}" style="width:${x.n ? Math.max(2, (x.n / smax) * 100) : 0}%"></i></div><b>${x.n}</b></li>`).join("")}</ul>` : empty("No contacts yet. Leads from the website, WhatsApp and lead ads appear here.");
+      // 6. Activity lists
+      const dueL = crm.filter(dueOf).sort((x, y) => String(x.next).localeCompare(String(y.next))).slice(0, 6);
+      const fu = dueL.length ? `<ul class="hl">${dueL.map((c) => `<li><a href="#" data-crm="${esc(c.id)}"><b>${esc(c.name || c.phone)}</b><span>${esc([c.phone, c.stage].filter(Boolean).join(" · "))}</span></a><em class="stg ${c.next < today ? "late" : ""}">${c.next < today ? "Overdue · " + sdate(c.next) : "Today"}</em></li>`).join("")}</ul>` : empty("No follow-ups due.");
+      const rp = paidP.slice().sort((x, y) => String(y.paidAt || y.created).localeCompare(String(x.paidAt || x.created))).slice(0, 6);
       const pay = rp.length ? `<ul class="hl">${rp.map((x) => `<li><span class="pi ${x.mode == "manual" ? "man" : ""}">${si(x.mode == "manual" ? "card" : "money")}</span><a href="#" data-go="payments"><b>${esc(x.name || "Payment")}</b><span>${esc([x.mode == "manual" ? "Manual" : "Online", x.method, ago(x.paidAt || x.created)].filter(Boolean).join(" · "))}</span></a><strong>${rs(amt(x))}</strong></li>`).join("")}</ul>` : empty("No payments yet.");
-      // Leads by source.
+      const leadsL = recent.length ? `<ul class="hl">${recent.map((c) => `<li><a href="#" data-crm="${esc(c.id)}"><b>${esc(c.name || c.phone)}</b><span>${esc([c.company, c.source].filter(Boolean).join(" · "))}</span></a><em class="stg">${esc(c.stage)}</em></li>`).join("")}</ul>` : empty("No leads yet.");
+      const docsL = rdocs.length ? `<ul class="hl">${rdocs.map((d) => `<li><a href="#" data-doc="${esc(d.id)}"><b>${esc(d.no)}</b><span>${esc((d.client && (d.client.company || d.client.name)) || "")} · ${d.type == "invoice" ? "Invoice" : "Quotation"}</span></a><em class="stg">${esc(d.status)}</em><strong>${rs(d.total)}</strong></li>`).join("")}</ul>` : empty("No documents yet.");
       const srcM = {}; crm.forEach((c) => { const k = c.source || "Other"; srcM[k] = (srcM[k] || 0) + 1; });
-      const src = Object.entries(srcM).sort((a, b2) => b2[1] - a[1]).slice(0, 6), srmax = Math.max(1, ...src.map((x) => x[1]));
-      const srcB = src.length ? `<ul class="hbar">${src.map(([k, n]) => `<li data-tip="${esc(k)}: ${n} contact${n == 1 ? "" : "s"} (${Math.round((n / crm.length) * 100)}%)" tabindex="0"><span>${esc(k)}</span><div><i style="width:${(n / srmax) * 100}%"></i></div><b>${n}</b></li>`).join("")}</ul>` : empty("No leads yet.");
-      // Applications.
-      const appL = Object.keys(APPS).map((k) => { const a = AP[k] || []; return { k, l: APPS[k].label, ic: APPS[k].icon, n: a.filter((x) => x.status == "New").length, t: a.length }; });
-      const apps = `<ul class="apl">${appL.map((a) => `<li><a href="#" data-go="${a.k}"><span class="ai">${si(a.ic)}</span><span><b>${esc(a.l)}</b><small>${a.t} total</small></span>${a.n ? `<em>${a.n} new</em>` : `<i>0 new</i>`}</a></li>`).join("")}</ul>`;
-      const checklist = `<div class="pbar"><i style="width:${(done / steps.length) * 100}%"></i></div>
-        <ul class="chk2">${steps.map(([ok, t, k]) => `<li class="${ok ? "ok" : ""}"><a href="#" data-go="${k}">${si(ok ? "check" : "arrow")}<span>${t}</span></a></li>`).join("")}<li><a href="#" data-go="settings">${si("lock")}<span>Change the default admin password before going live</span></a></li></ul>`;
+      const src = Object.entries(srcM).sort((x, y) => y[1] - x[1]).slice(0, 6), srmax = Math.max(1, ...src.map((x) => x[1]));
+      const srcB = src.length ? `<ul class="hbar">${src.map(([k, n]) => `<li data-tip="${esc(k)}: ${n} (${Math.round((n / crm.length) * 100)}%)" tabindex="0"><span>${esc(k)}</span><div><i style="width:${(n / srmax) * 100}%"></i></div><b>${n}</b></li>`).join("")}</ul>` : empty("No leads yet.");
+      const appL = Object.keys(APPS).map((k) => { const x = AP[k] || []; return { k, l: APPS[k].label, ic: APPS[k].icon, n: x.filter((y) => y.status == "New").length, t: x.length }; });
+      const apps = `<ul class="apl">${appL.map((x) => `<li><a href="#" data-go="${x.k}"><span class="ai">${si(x.ic)}</span><span><b>${esc(x.l)}</b><small>${x.t} total</small></span>${x.n ? `<em>${x.n} new</em>` : `<i>0 new</i>`}</a></li>`).join("")}</ul>`;
+      const checklist = `<div class="pbar"><i style="width:${(done / steps.length) * 100}%"></i></div><ul class="chk2">${steps.map(([ok, t, k]) => `<li class="${ok ? "ok" : ""}"><a href="#" data-go="${k}">${si(ok ? "check" : "arrow")}<span>${t}</span></a></li>`).join("")}<li><a href="#" data-go="settings">${si("lock")}<span>Change the default admin password before going live</span></a></li></ul>`;
       return `<div class="dg2">
-        ${sec("sales", "w8", "Money received", lnk("payments", "Payments"), chart)}
-        ${sec("sales", "w4", "Invoices", lnk("invoices", "Invoices"), invBody)}
+        ${sec("sales", "w6", "Money received", lnk("payments", "Payments"), money)}
+        ${sec("sales", "w6", "Quotations vs Invoices", lnk("quotes", "Quotations"), qvi)}
+        ${sec("sales", "w6", "Invoices: Paid vs Due", lnk("invoices", "Invoices"), pvd)}
         ${sec("sales", "w6", "Sales pipeline", lnk("crm", "Open CRM"), pipe)}
-        ${sec("sales", "w6", "Follow-ups due" + (dueL.length ? ` <b class="nw">${crm.filter(dueOf).length}</b>` : ""), lnk("crm", "All contacts"), fu)}
-        ${sec("sales", "w4", "Latest leads", lnk("crm", "Open all"), recent.length ? `<ul class="hl">${recent.map((c) => `<li><a href="#" data-crm="${esc(c.id)}"><b>${esc(c.name || c.phone)}</b><span>${esc([c.company, c.source].filter(Boolean).join(" · "))}</span></a><em class="stg">${esc(c.stage)}</em>${c.unread ? `<b class="nw">${c.unread} new</b>` : ""}</li>`).join("")}</ul>` : empty("No leads yet."))}
-        ${sec("sales", "w4", "Quotations & invoices", lnk("quotes", "Quotations"), rdocs.length ? `<ul class="hl">${rdocs.map((d) => `<li><a href="#" data-doc="${esc(d.id)}"><b>${esc(d.no)}</b><span>${esc(d.client.company || d.client.name || "")} · ${d.type == "invoice" ? "Invoice" : "Quotation"}</span></a><em class="stg">${esc(d.status)}</em><strong>${rs(d.total)}</strong></li>`).join("")}</ul>` : empty("No documents yet."))}
-        ${sec("sales", "w4", "Recent payments", lnk("payments", "All payments"), pay)}
-        ${sec("sales", "w6", "Leads by source", "", srcB)}
-        ${sec("apps", "w6", "Applications", "", apps)}
+        ${sec("sales", "w12", "Unpaid invoices · send a reminder" + (unpaidL.length ? ` <b class="nw">${unpaidL.length}</b>` : ""), lnk("invoices", "All invoices"), remind)}
+        ${sec("sales", "w4", "Follow-ups due" + (dueL.length ? ` <b class="nw">${crm.filter(dueOf).length}</b>` : ""), lnk("crm", "Contacts"), fu)}
+        ${sec("sales", "w4", "Recent payments", lnk("payments", "All"), pay)}
+        ${sec("sales", "w4", "Latest leads", lnk("crm", "All"), leadsL)}
+        ${sec("sales", "w4", "Latest quotations & invoices", lnk("quotes", "All"), docsL)}
+        ${sec("sales", "w4", "Leads by source", "", srcB)}
+        ${sec("apps", "w4", "Applications", "", apps)}
         ${sec("owner", "w12", "Setup checklist", `<span class="hm">${done} of ${steps.length} done</span>`, checklist)}
       </div>`;
     }
@@ -246,8 +269,29 @@ async function renderHome() {
     p.querySelectorAll(".guide .gd, .dg2, .dts").forEach((s) => { if (!s.querySelector("li,section,.dt")) s.remove(); });
     p.querySelectorAll("[data-qa]").forEach((x) => (x.onclick = () => quick(x.dataset.qa)));
     p.querySelectorAll("[data-crm]").forEach((x) => (x.onclick = (e) => { e.preventDefault(); openContact(x.dataset.crm); }));
+    p.querySelectorAll("[data-rem]").forEach((x) => (x.onclick = () => remindDoc(x.dataset.rem, x.dataset.via, x)));
     p.querySelectorAll("[data-doc]").forEach((x) => (x.onclick = (e) => { e.preventDefault(); const d = DOCS.find((y) => y.id == x.dataset.doc); if (!d) return; cur = d.type == "invoice" ? "invoices" : "quotes"; DED = JSON.parse(JSON.stringify(d)); side(); renderDocEditor(); scrollTo(0, 0); }));
   }
+}
+
+/* Payment reminder for an unpaid invoice: email is sent by the server; WhatsApp opens a ready message on this device. */
+async function remindDoc(id, via, btn) {
+  const d = (DOCS || []).find((x) => x.id == id); if (!d) return;
+  const due = owed(d), who = (d.client && (d.client.name || d.client.company)) || "Sir/Madam", co = (BILL && BILL.name) || "L R Technology";
+  if (via == "email") {
+    if (!confirm("Email a payment reminder for " + d.no + " (" + rs(due) + " due) to " + d.client.email + "?")) return;
+  } else {
+    let ph = String(d.client.phone || "").replace(/\D/g, ""); if (ph.length == 10) ph = "91" + ph; if (ph.length == 11 && ph[0] == "0") ph = "91" + ph.slice(1);
+    const msg = "Dear " + who + ",\n\nThis is a friendly reminder that " + rs(due) + " is due on invoice " + d.no + (d.due ? " (due on " + new Date(d.due).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" }) + ")" : "") + ".\n\nView and pay: " + docLink(d) + "\n\nIf you have already paid, please ignore this message. Thank you!\n" + co;
+    window.open("https://wa.me/" + ph + "?text=" + encodeURIComponent(msg), "_blank", "noopener");
+  }
+  const t = btn.innerHTML; btn.disabled = true; btn.textContent = via == "email" ? "Sending…" : "Saving…";
+  try {
+    const r = await api("docs", { method: "POST", body: JSON.stringify({ id, action: "remind", via }) });
+    const i = DOCS.findIndex((x) => x.id == id); if (i >= 0) DOCS[i] = r.doc;
+    toast(via == "email" ? "Reminder emailed to " + d.client.email + "." : "WhatsApp opened with the reminder. Press send in WhatsApp.");
+    if (cur === "home") renderHome();
+  } catch (err) { toast(err.message, 1); btn.disabled = false; btn.innerHTML = t; }
 }
 
 async function quick(k) {
@@ -396,9 +440,64 @@ css.textContent = `
 .apl .ai{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue)}
 .apl a>span:nth-child(2){flex:1;min-width:0;display:grid}.apl b{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.apl small{color:var(--muted);font-size:12px}
 .apl em{font-style:normal;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:#f59e0b24;color:#b45309}.apl i{font-style:normal;font-size:12px;color:var(--muted)}
+/* ===== Dashboard v3 ===== */
+/* quick actions: compact */
+.qa{gap:10px;margin-bottom:14px}
+.qb{padding:10px 12px;gap:10px;border-radius:14px}
+.qb .qi{width:36px;height:36px;border-radius:11px}.qb .qi .si{font-size:18px}
+.qb .qt b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qb .qt small{font-size:12px}
+.qb>i{display:none}
+/* summary tiles: compact, one row on wide screens */
+.dts{grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px;margin-bottom:16px}
+.dt{padding:13px 14px;border-radius:16px;column-gap:12px}
+.dt .di{width:40px;height:40px;border-radius:12px}.dt .di .si,.dt .di svg{width:20px;height:20px}
+.dt b{font-size:21px}.dt>span:not(.di){font-size:13px}.dt small{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* key figures */
+.kv{display:flex;flex-wrap:wrap;gap:8px 22px;margin-bottom:12px}
+.kv>div{min-width:0}
+.kv small{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;white-space:nowrap}
+.kv b{display:block;font-size:17px;line-height:1.25;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kv em{font-style:normal;font-size:12px;font-weight:700}.kv em.up{color:#16a34a}.kv em.down{color:#dc2626}
+.lg{display:inline-block;width:9px;height:9px;border-radius:3px;flex:none}
+.lg.ok,.ivbar .ok,.stk .ok{background:#16a34a}.lg.wn,.ivbar .wn,.stk .wn{background:#f59e0b}.lg.bd{background:#dc2626}
+.lg.qt,.cbs .qt{background:#f47230}.lg.iv,.cbs .iv{background:#257de0}
+[data-theme=dark] .lg.qt,[data-theme=dark] .cbs .qt{background:#e76624}[data-theme=dark] .lg.iv,[data-theme=dark] .cbs .iv{background:#338ced}
+/* column charts: y-axis, baseline, thin rounded tops */
+.cht{display:grid;grid-template-columns:auto 1fr;gap:8px;margin-top:auto;padding-top:6px}
+.cax{display:flex;flex-direction:column;justify-content:space-between;height:150px;font-size:11px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.cax span{line-height:1;transform:translateY(-50%)}.cax span:last-child{transform:translateY(0)}
+.cpl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;background:linear-gradient(var(--line),var(--line)) 0 0/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat}
+.cg{display:flex;flex-direction:column;align-items:center;outline:none}
+.cbs{width:100%;height:150px;display:flex;align-items:flex-end;justify-content:center;gap:2px;border-bottom:1px solid color-mix(in srgb,var(--muted) 45%,transparent)}
+.cbs>i,.cbs .stk{display:block;width:min(30px,60%);border-radius:4px 4px 0 0}
+.cbs.two>i{width:min(16px,36%)}
+.cbs .s1{background:color-mix(in srgb,var(--blue) 45%,transparent)}.cg.now .cbs .s1,.cg:hover .cbs .s1,.cg:focus .cbs .s1{background:var(--blue)}
+.stk{display:flex!important;flex-direction:column;gap:2px;overflow:hidden}.stk i{display:block;min-height:0}
+.cg>span{margin-top:6px;font-size:11.5px;color:var(--muted)}
+.cg:hover .cbs,.cg:focus .cbs{background:color-mix(in srgb,var(--blue) 6%,transparent);border-radius:6px 6px 0 0}
+.cg[data-tip]:hover::after,.cg[data-tip]:focus::after{bottom:auto;top:0;transform:translate(-50%,-105%)}
+.clg{display:flex;gap:16px;margin-top:10px;font-size:12px;color:var(--muted)}.clg span{display:inline-flex;align-items:center;gap:6px}
+.ivp{margin:6px 0 4px!important;font-size:12.5px}
+/* unpaid invoices table */
+.tbw{overflow-x:auto;margin:0 -4px}
+.dtb{width:100%;border-collapse:collapse;font-size:13.5px;min-width:760px}
+.dtb th{text-align:left;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.dtb td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
+.dtb tr:last-child td{border-bottom:0}
+.dtb tbody tr:hover{background:var(--soft)}
+.dtb td:first-child a{color:var(--text);text-decoration:none}.dtb td:first-child a:hover b{color:var(--blue)}
+.dtb td:first-child small{display:block;color:var(--muted);font-size:12px;max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.dtb .num{text-align:right;font-variant-numeric:tabular-nums}
+.dtb .odue{color:#dc2626;font-weight:700}
+.dtb .rmd small{display:block;color:var(--muted);font-size:11.5px;margin-bottom:4px}
+.dtb .rmd div{display:flex;gap:6px}
+.dtb .rmd .btn{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;font-size:12.5px}
+.dtb .rmd .btn .si{font-size:14px}
+.dtb .rmd .btn:disabled{opacity:.45;cursor:not-allowed}
+.dtb .wab{color:#15803d;border-color:#16a34a66}.dtb .wab:hover:not(:disabled){background:#16a34a;color:#fff;border-color:#16a34a}
 @media(max-width:1150px){.dg2>.w4,.dg2>.w6{grid-column:span 6}.dg2>.w8{grid-column:span 12}}
 @media(max-width:760px){.dg2>.w4,.dg2>.w6,.dg2>.w8{grid-column:span 12}.hbar li{grid-template-columns:80px 1fr 30px}}
-@media(max-width:1150px){.dts,.hg,.qa{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1150px){.hg,.qa{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.hero{flex-wrap:wrap}.hps{justify-content:flex-start;width:100%}.hart{display:none}.qa{grid-template-columns:1fr}}
 @media(max-width:860px){
  .lay{grid-template-columns:1fr}
@@ -408,7 +507,7 @@ css.textContent = `
  .crumb .mbtn{display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);box-shadow:var(--sh);font-weight:700}
  .crumb .mbtn .si{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--blue);color:#fff}
  .side .sdm{display:none}.side .sdp{display:inline}.side button.sdt>.si{transform:rotate(180deg)}
- .dts,.hg{grid-template-columns:1fr}
+ .hg{grid-template-columns:1fr}
 }`;
 document.head.appendChild(css);
 })();

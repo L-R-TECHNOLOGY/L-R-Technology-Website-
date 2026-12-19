@@ -297,6 +297,19 @@ export default async (req, context) => {
       await ds.setJSON(id, doc);
       return json({ doc, removed });
     }
+    if (req.method === "POST" && b.action === "remind") {
+      // Payment reminder for an unpaid invoice: by email (sent here) or WhatsApp (opened on the admin's phone; recorded here).
+      const due = Math.max(0, (Number(cur.total) || 0) - (Number(cur.received) || 0));
+      if (cur.type !== "invoice" || ["Paid", "Cancelled"].includes(cur.status) || due <= 0) return json({ error: "This invoice has nothing left to pay." }, 400);
+      const via = b.via === "whatsapp" ? "whatsapp" : "email";
+      if (via === "email") {
+        const mc = await getMailConfig();
+        try { await sendDocMail(mc, cur, new URL(req.url).origin, { reminder: true }); } catch (e) { return json({ error: mailError(e) }, 400); }
+      }
+      cur.remindedAt = new Date().toISOString(); cur.remindedVia = via; cur.reminders = (Number(cur.reminders) || 0) + 1;
+      await ds.setJSON(id, cur);
+      return json({ doc: cur });
+    }
     if (req.method === "POST" && b.action === "mail") {
       const mc = await getMailConfig();
       try { await sendDocMail(mc, cur, new URL(req.url).origin); } catch (e) { return json({ error: mailError(e) }, 400); }
