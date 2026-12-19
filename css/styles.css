@@ -13,7 +13,7 @@
 }
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:calc(var(--hh) + 12px)}
-body{margin:0;font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);line-height:1.65;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
+body{margin:0;font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);line-height:1.65;-webkit-font-smoothing:antialiased;transition:background .3s,color .3s}
 img{max-width:100%}
 a{color:inherit;text-decoration:none}
 :focus-visible{outline:3px solid #f59e0b;outline-offset:3px;border-radius:6px}
@@ -720,3 +720,14 @@ nav#nv .nvc a.el:hover::before,nav#nv .nvc a.el:focus-visible::before{left:135%}
 .tmroles span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:color-mix(in srgb,var(--blue) 13%,transparent);color:var(--blue);font-size:14px}
 .tmroles li:nth-child(2) span{background:#7c3aed1f;color:#7c3aed}.tmroles li:nth-child(3) span{background:#ea580c1f;color:#ea580c}.tmroles li:nth-child(4) span{background:#16a34a1f;color:#16a34a}
 .tmroles svg{width:1em;height:1em}
+
+/* Typography: Poppins for headings and big numbers, Inter for body text */
+h1,h2,h3,h4,.stat b,.mkk b,.epr b,.pamt input,.pamt>span{font-family:"Poppins","Inter",system-ui,sans-serif}
+h1{font-weight:700;letter-spacing:-.025em;line-height:1.1}
+h2{font-weight:700;letter-spacing:-.02em;line-height:1.18}
+h3,h4{font-weight:600;letter-spacing:-.01em}
+.stat b,.mkk b,.epr b{font-weight:700}
+.tmhd h2{letter-spacing:-.025em}
+.tci h3{font-weight:600}
+body{font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
+.lead,p{letter-spacing:-.005em}
