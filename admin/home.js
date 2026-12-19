@@ -59,15 +59,30 @@ function count(k) {
   return "";
 }
 
+/* Sidebar: each group is a dropdown. The group with the open page is always expanded; others remember their state. */
+const SGK = "lrt-sg";
+let SGO = (() => { try { return JSON.parse(localStorage.getItem(SGK)) || {}; } catch { return {}; } })();
 window.side = function () {
   const see = typeof canSee === "function" ? canSee : () => true;
-  $("#side").innerHTML = MENU.map((m) => ({ ...m, items: m.items.filter((it) => see(it[0])) })).filter((m) => m.items.length).map((m) =>
-    (m.g ? `<div class="sg" title="${esc(m.d || "")}">${esc(m.g)}</div>` : "") +
-    m.items.map(([k, ic, l, h]) => `<button type="button" data-k="${k}" class="${cur == k ? "on" : ""}" title="${esc(h || "")}">${si(ic)}<span class="lb">${esc(l)}</span><span class="ct">${count(k)}</span></button>`).join("")
-  ).join("");
+  const btn = ([k, ic, l, h]) => `<button type="button" data-k="${k}" class="${cur == k ? "on" : ""}" title="${esc(h || "")}">${si(ic)}<span class="lb">${esc(l)}</span><span class="ct">${count(k)}</span></button>`;
+  $("#side").innerHTML = MENU.map((m) => ({ ...m, items: m.items.filter((it) => see(it[0])) })).filter((m) => m.items.length).map((m) => {
+    if (!m.g) return m.items.map(btn).join("");
+    const here = m.items.some((it) => it[0] == cur), open = here || !!SGO[m.g];
+    const nw = m.items.reduce((n, it) => n + (parseInt(String(count(it[0])).replace(/<[^>]*>/g, " ").match(/(\d+)\s*(new|due)/i)?.[1]) || 0), 0);
+    return `<div class="sgw${open ? " op" : ""}${here ? " here" : ""}"><button type="button" class="sg" data-tg="${esc(m.g)}" aria-expanded="${open}" title="${esc(m.d || "")}"><span>${esc(m.g)}</span>${nw && !open ? `<b class="sgn">${nw}</b>` : ""}<i class="sgc"></i></button><div class="sgi"><div>${m.items.map(btn).join("")}</div></div></div>`;
+  }).join("");
   $("#bar").classList.toggle("on", !!SCH[cur] && dirty(cur));
   crumb();
 };
+$("#side").addEventListener("click", (e) => {
+  const t = e.target.closest("[data-tg]");
+  if (!t) return;
+  const w = t.parentElement, g = t.dataset.tg, open = !w.classList.contains("op");
+  if (!open && w.classList.contains("here")) return; // keep the group with the open page expanded
+  w.classList.toggle("op", open); t.setAttribute("aria-expanded", open);
+  const n = t.querySelector(".sgn"); if (n) n.hidden = open;
+  SGO[g] = open; try { localStorage.setItem(SGK, JSON.stringify(SGO)); } catch {}
+});
 
 /* "Where am I" line above every page, with the menu button on phones. */
 const lay = $(".lay"), pane = $("#pane"), wrap = document.createElement("div");
@@ -195,7 +210,19 @@ css.textContent = `
 .lay{grid-template-columns:260px minmax(0,1fr)}
 .mainc{min-width:0}
 .side{gap:2px;padding:12px;max-height:calc(100vh - 100px);overflow-y:auto;overflow-x:hidden}
-.side .sg{margin:12px 8px 4px;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);opacity:.8;cursor:help}
+.side .sgw{display:grid}
+.side button.sg{display:flex;align-items:center;gap:8px;width:100%;margin:8px 0 2px;padding:8px 10px;border:0;border-radius:10px;background:none;box-shadow:none;font:800 11px/1.2 inherit;font-family:inherit;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);cursor:pointer;text-align:left}
+.side button.sg:hover{background:var(--soft);color:var(--text)}
+.side button.sg>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side .sgw.here>button.sg{color:var(--blue)}
+.side .sgn{min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#ef4444;color:#fff;font-size:10.5px;letter-spacing:0;display:grid;place-items:center}
+.side .sgc{width:7px;height:7px;margin-right:3px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .25s;opacity:.7}
+.side .sgw.op .sgc{transform:rotate(45deg)}
+.side .sgi{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
+.side .sgw.op .sgi{grid-template-rows:1fr}
+.side .sgi>div{min-height:0;overflow:hidden;display:grid;gap:2px;padding-left:6px;border-left:2px solid transparent;margin-left:8px}
+.side .sgw.op .sgi>div{border-left-color:var(--line)}
+.lay.nosd .side .sgi{grid-template-rows:1fr}.lay.nosd .side .sgi>div{padding:0;margin:0;border:0}.lay.nosd .side .sgc,.lay.nosd .side .sgn{display:none}.lay.nosd .side button.sg{pointer-events:none}
 .side button{padding:9px 11px;font-size:14px}
 .side button .lb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .side button[data-k=home]{font-weight:800;color:var(--text);background:var(--soft)}
