@@ -172,7 +172,7 @@ async function renderHome() {
       const max = Math.max(1, ...months.map((m) => m.v)), six = months.reduce((s, m) => s + m.v, 0), thisM = months[5].v, lastM = months[4].v;
       const delta = lastM ? Math.round(((thisM - lastM) / lastM) * 100) : null;
       const chart = `<div class="mny"><div class="mnyk"><div><b>${rs(six)}</b><small>Last 6 months</small></div><div><b>${rs(thisM)}</b><small>This month${delta == null ? "" : ` · <em class="${delta >= 0 ? "up" : "down"}">${delta >= 0 ? "▲" : "▼"} ${Math.abs(delta)}% vs last month</em>`}</small></div></div>
-        <div class="bars" role="img" aria-label="Money received per month, last 6 months">${months.map((m, i) => `<div class="bar${i == 5 ? " now" : ""}" tabindex="0" data-tip="${m.l} ${m.y}: ${rs(m.v)} · ${m.n} payment${m.n == 1 ? "" : "s"}"><span class="bv">${i == 5 || m.v == max && m.v ? rs(m.v) : ""}</span><i style="height:${m.v ? Math.max(3, (m.v / max) * 100) : 0}%"></i><span class="bl">${m.l}</span></div>`).join("")}</div>
+        <div class="mbars" role="img" aria-label="Money received per month, last 6 months">${months.map((m, i) => `<div class="mbar${i == 5 ? " now" : ""}" tabindex="0" data-tip="${m.l} ${m.y}: ${rs(m.v)} · ${m.n} payment${m.n == 1 ? "" : "s"}"><span class="mbv">${i == 5 || m.v == max && m.v ? rs(m.v) : ""}</span><i style="height:${m.v ? Math.max(3, (m.v / max) * 100) : 0}%"></i><span class="mbl">${m.l}</span></div>`).join("")}</div>
         <table class="sr-only"><caption>Money received per month</caption><tr><th>Month</th><th>Amount</th><th>Payments</th></tr>${months.map((m) => `<tr><td>${m.l} ${m.y}</td><td>${rs(m.v)}</td><td>${m.n}</td></tr>`).join("")}</table></div>`;
       // Invoices: billed vs collected vs outstanding.
       const inv = docs.filter((d) => d.type == "invoice" && d.status != "Cancelled"), billed = sum(inv), outst = inv.reduce((s2, d) => s2 + owed(d), 0), coll = Math.max(0, billed - outst);
@@ -239,7 +239,7 @@ async function renderHome() {
     const hps = p.querySelector(".hps"); if (hps && !hps.children.length) { hps.remove(); p.querySelector(".hmsg").textContent = "You're all caught up."; }
     const qa = p.querySelector(".qa"); if (qa) { if (!qa.children.length) qa.remove(); else qa.style.setProperty("--n", qa.children.length); }
     p.querySelectorAll(".dg2>[data-need]").forEach((s) => { const n = s.dataset.need; if (n == "owner" ? !ME.owner : !can(n)) s.remove(); });
-    p.querySelectorAll(".bars [data-go], .hl [data-go]").forEach((x) => { if (!canSee(x.dataset.go)) x.removeAttribute("data-go"); });
+    p.querySelectorAll(".mbars [data-go], .hl [data-go]").forEach((x) => { if (!canSee(x.dataset.go)) x.removeAttribute("data-go"); });
     p.querySelectorAll(".guide li a[data-go]").forEach((a) => { if (!canSee(a.dataset.go)) a.closest("li").remove(); });
     p.querySelectorAll(".guide .gd, .dg2, .dts").forEach((s) => { if (!s.querySelector("li,section,.dt")) s.remove(); });
     p.querySelectorAll("[data-qa]").forEach((x) => (x.onclick = () => quick(x.dataset.qa)));
@@ -318,7 +318,7 @@ css.textContent = `
 .hl li a{flex:1;min-width:0;display:grid;color:var(--text);text-decoration:none}.hl li a b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hl li a span{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hl li a:hover b{color:var(--blue)}
 .hl .stg{font-style:normal;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--soft);color:var(--muted);white-space:nowrap}
-.hl strong{font-size:13.5px;white-space:nowrap}
+.hl strong{flex:none;font-size:13.5px;white-space:nowrap}
 .pbar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin-bottom:10px}.pbar i{display:block;height:100%;background:linear-gradient(90deg,#2563eb,#16a34a)}
 .chk2{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .chk2 a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;color:var(--text);text-decoration:none;font-size:13.5px}
@@ -346,18 +346,18 @@ css.textContent = `
 .mnyk em{font-style:normal;font-weight:700}.mnyk em.up{color:#16a34a}.mnyk em.down{color:#dc2626}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block}.dot.ok,.ivbar .ok{background:#16a34a}.dot.wn,.ivbar .wn{background:#f59e0b}
 /* monthly bars: one series, thin rounded tops on a baseline */
-.bars{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:end;min-height:190px;padding-top:8px;border-bottom:1px solid var(--line)}
-.bar{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;outline:none;cursor:default}
-.bar i{display:block;width:min(46px,70%);border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--blue) 45%,transparent);transition:background .15s}
-.bar.now i{background:var(--blue)}
-.bar:hover i,.bar:focus i{background:var(--blue)}
-.bar .bv{font-size:11.5px;font-weight:700;color:var(--text);margin-bottom:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.bar .bl{position:absolute;bottom:-22px;font-size:12px;color:var(--muted)}
+.mbars{height:200px;margin-top:auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:end;padding-top:8px;border-bottom:1px solid var(--line)}
+.mbar{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;outline:none;cursor:default}
+.mbar i{display:block;width:min(46px,70%);border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--blue) 45%,transparent);transition:background .15s}
+.mbar.now i{background:var(--blue)}
+.mbar:hover i,.mbar:focus i{background:var(--blue)}
+.mbar .mbv{font-size:11.5px;font-weight:700;color:var(--text);margin-bottom:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mbar .mbl{position:absolute;bottom:-22px;font-size:12px;color:var(--muted)}
 .mny{display:flex;flex-direction:column;flex:1;padding-bottom:22px}
 /* hover tooltips */
 [data-tip]{position:relative}
 [data-tip]:hover::after,[data-tip]:focus::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);z-index:5;padding:6px 10px;border-radius:8px;background:#0f172a;color:#fff;font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none;box-shadow:0 8px 20px -8px #0008}
-.bar[data-tip]:hover::after,.bar[data-tip]:focus::after{bottom:auto;top:-6px;transform:translate(-50%,-100%)}
+.mbar[data-tip]:hover::after,.mbar[data-tip]:focus::after{bottom:auto;top:-6px;transform:translate(-50%,-100%)}
 /* invoice progress */
 .ivbar{display:flex;gap:2px;height:10px;border-radius:99px;overflow:hidden;background:var(--soft)}
 .ivbar i{display:block;height:100%}
