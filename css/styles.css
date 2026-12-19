@@ -777,3 +777,11 @@ body{font-feature-settings:"cv11","ss01";text-rendering:optimizeLegibility}
   footer .fg a{font-size:14px}
 }
 @media(max-width:380px){.hero .cta{grid-template-columns:1fr}}
+
+/* Floating buttons (back to top, chat, WhatsApp, call): smaller */
+.fl{right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));gap:8px}
+.fl a,.fl button{width:44px;height:44px;font-size:19px;box-shadow:0 8px 18px -4px #0a1a3b55}
+#top-btn{font-size:17px}
+.fl .lrcb-btn svg{width:22px!important;height:22px!important}
+@media(max-width:640px){.fl{right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));gap:7px}.fl a,.fl button{width:40px;height:40px;font-size:17px}.fl .lrcb-btn svg{width:20px!important;height:20px!important}}
+.fl .lrcb-dot{width:10px;height:10px;top:1px;right:1px}
