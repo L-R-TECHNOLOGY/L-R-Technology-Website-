@@ -196,14 +196,14 @@ async function renderHome() {
       const unpaidL = inv.filter((d) => owed(d) > 0).sort((x, y) => String(x.due || x.date || "").localeCompare(String(y.due || y.date || "")));
       const overdue = unpaidL.filter((d) => d.due && d.due < today), odAmt = overdue.reduce((s2, d) => s2 + owed(d), 0);
       const imx = nice(Math.max(...months.map((m) => m.iv)));
-      const pvd = inv.length ? kv([["Invoiced", rs(iT)], ["Paid", rs(coll), "ok"], ["Due", rs(outst), "wn"], ["Overdue", rs(odAmt), "bd"]]) +
-        `<div class="ivbar" role="img" aria-label="${pc}% of invoiced amount paid"><i class="ok" style="width:${pc}%"></i><i class="wn" style="width:${100 - pc}%"></i></div><p class="hm ivp">${pc}% paid · ${unpaidL.length} invoice${unpaidL.length == 1 ? "" : "s"} with money due</p>` +
-        `<div class="cht">${axis(imx)}<div class="cpl">${months.map((m) => `<div class="cg" tabindex="0" data-tip="${m.l} ${m.y} · Invoiced ${rs(m.iv)} · Paid ${rs(m.ip)} · Due ${rs(m.idue)}"><div class="cbs"><div class="stk" style="height:${h(m.iv, imx)}"><i class="wn" style="flex:${m.idue}"></i><i class="ok" style="flex:${m.ip}"></i></div></div><span>${m.l}</span></div>`).join("")}</div></div><div class="clg"><span><i class="lg ok"></i>Paid</span><span><i class="lg wn"></i>Due</span></div>` : empty("No invoices yet. Create one with <b>New invoice</b> above.");
+      const pvd = inv.length ? kv([["Invoiced", rs(iT)], ["Paid", rs(coll), "pd"], ["Due", rs(outst), "du"], ["Overdue", rs(odAmt), "od"]]) +
+        `<div class="ivbar" role="img" aria-label="${pc}% of invoiced amount paid"><i class="pd" style="width:${pc}%"></i><i class="du" style="width:${100 - pc}%"></i></div><p class="hm ivp">${pc}% paid · ${unpaidL.length} invoice${unpaidL.length == 1 ? "" : "s"} with money due</p>` +
+        `<div class="cht">${axis(imx)}<div class="cpl">${months.map((m) => `<div class="cg" tabindex="0" data-tip="${m.l} ${m.y} · Invoiced ${rs(m.iv)} · Paid ${rs(m.ip)} · Due ${rs(m.idue)}"><div class="cbs"><div class="stk" style="height:${h(m.iv, imx)}"><i class="du" style="flex:${m.idue}"></i><i class="pd" style="flex:${m.ip}"></i></div></div><span>${m.l}</span></div>`).join("")}</div></div><div class="clg"><span><i class="lg pd"></i>Paid</span><span><i class="lg du"></i>Due</span></div>` : empty("No invoices yet. Create one with <b>New invoice</b> above.");
       // 4. Unpaid invoices with reminders
       const mailOn = !!(MAILCFG && MAILCFG.enabled);
       const rows = unpaidL.slice(0, 10).map((d) => {
         const od = d.due && d.due < today, days = od ? Math.round((new Date(today) - new Date(d.due)) / 864e5) : 0, em = d.client && d.client.email, ph = d.client && d.client.phone;
-        return `<tr><td><a href="#" data-doc="${esc(d.id)}"><b>${esc(d.no)}</b></a><small>${esc((d.client && (d.client.company || d.client.name)) || "")}</small></td><td>${sdate(d.date)}</td><td>${d.due ? `<span class="${od ? "odue" : ""}">${sdate(d.due)}${od ? ` · ${days}d late` : ""}</span>` : "–"}</td><td class="num">${rs(d.total)}</td><td class="num">${rs((+d.total || 0) - owed(d))}</td><td class="num"><b>${rs(owed(d))}</b></td><td class="rmd">${d.remindedAt ? `<small>Reminded ${ago(d.remindedAt)}${d.reminders > 1 ? " · " + d.reminders + "×" : ""}</small>` : ""}<div><button type="button" class="btn b3 sm2" data-rem="${esc(d.id)}" data-via="email"${em && mailOn ? "" : ` disabled title="${em ? "Connect your email in Billing settings first" : "No client email on this invoice"}"`}>${si("mail")} Email</button><button type="button" class="btn b4 sm2 wab" data-rem="${esc(d.id)}" data-via="whatsapp"${ph ? "" : ` disabled title="No client phone on this invoice"`}>${si("chat")} WhatsApp</button></div></td></tr>`;
+        return `<tr><td data-l="Invoice"><a href="#" data-doc="${esc(d.id)}"><b>${esc(d.no)}</b></a><small>${esc((d.client && (d.client.company || d.client.name)) || "")}</small></td><td data-l="Date">${sdate(d.date)}</td><td data-l="Due date">${d.due ? `<span class="${od ? "odue" : ""}">${sdate(d.due)}${od ? ` · ${days}d late` : ""}</span>` : "–"}</td><td class="num" data-l="Total">${rs(d.total)}</td><td class="num" data-l="Paid">${rs((+d.total || 0) - owed(d))}</td><td class="num" data-l="Balance"><b>${rs(owed(d))}</b></td><td class="rmd">${d.remindedAt ? `<small>Reminded ${ago(d.remindedAt)}${d.reminders > 1 ? " · " + d.reminders + "×" : ""}</small>` : ""}<div><button type="button" class="btn b3 sm2" data-rem="${esc(d.id)}" data-via="email"${em && mailOn ? "" : ` disabled title="${em ? "Connect your email in Billing settings first" : "No client email on this invoice"}"`}>${si("mail")} Email</button><button type="button" class="btn b4 sm2 wab" data-rem="${esc(d.id)}" data-via="whatsapp"${ph ? "" : ` disabled title="No client phone on this invoice"`}>${si("chat")} WhatsApp</button></div></td></tr>`;
       }).join("");
       const remind = unpaidL.length ? `<div class="tbw"><table class="dtb"><thead><tr><th>Invoice</th><th>Date</th><th>Due date</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th><th>Send reminder</th></tr></thead><tbody>${rows}</tbody></table></div>${unpaidL.length > 10 ? `<p class="hm" style="margin-top:8px">Showing the 10 oldest of ${unpaidL.length}. ${lnk("invoices", "See all invoices")}</p>` : ""}` : empty("Every invoice is fully paid. Nothing to remind.");
       // 5. Sales pipeline
@@ -461,7 +461,7 @@ css.textContent = `
 .kv b{display:block;font-size:17px;line-height:1.25;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
 .kv em{font-style:normal;font-size:12px;font-weight:700}.kv em.up{color:#16a34a}.kv em.down{color:#dc2626}
 .lg{display:inline-block;width:9px;height:9px;border-radius:3px;flex:none}
-.lg.ok,.ivbar .ok,.stk .ok{background:#16a34a}.lg.wn,.ivbar .wn,.stk .wn{background:#f59e0b}.lg.bd{background:#dc2626}
+.lg.pd,.ivbar .pd,.stk .pd{background:#16a34a}.lg.du,.ivbar .du,.stk .du{background:#f59e0b}.lg.od{background:#dc2626}
 .lg.qt,.cbs .qt{background:#f47230}.lg.iv,.cbs .iv{background:#257de0}
 [data-theme=dark] .lg.qt,[data-theme=dark] .cbs .qt{background:#e76624}[data-theme=dark] .lg.iv,[data-theme=dark] .cbs .iv{background:#338ced}
 /* column charts: y-axis, baseline, thin rounded tops */
@@ -496,7 +496,32 @@ css.textContent = `
 .dtb .rmd .btn{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;font-size:12.5px}
 .dtb .rmd .btn .si{font-size:14px}
 .dtb .rmd .btn:disabled{opacity:.45;cursor:not-allowed}
-.dtb .wab{color:#15803d;border-color:#16a34a66}.dtb .wab:hover:not(:disabled){background:#16a34a;color:#fff;border-color:#16a34a}
+.dtb .wab{color:#15803d;border-color:#16a34a66}[data-theme=dark] .dtb .wab{color:#4ade80;border-color:#22c55e80}.dtb .wab:hover:not(:disabled){background:#16a34a;color:#fff;border-color:#16a34a}
+.hct{flex-wrap:wrap;row-gap:4px}.hct a{white-space:nowrap}
+@media(max-width:1100px){.dts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){
+ .dtb{min-width:0}.dtb thead{display:none}.dtb,.dtb tbody,.dtb tr,.dtb td{display:block}
+ .dtb tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;padding:12px;margin-bottom:10px;border:1px solid var(--line);border-radius:14px}
+ .dtb tbody tr:hover{background:none}
+ .dtb td{padding:0;border:0;white-space:normal;text-align:left!important}
+ .dtb td[data-l]::before{content:attr(data-l);display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+ .dtb td:first-child,.dtb td.rmd{grid-column:1/-1}
+ .dtb td:first-child small{max-width:none}
+ .dtb .rmd div{flex-wrap:wrap}.dtb .rmd .btn{flex:1;justify-content:center;padding:9px 12px}
+}
+@media(max-width:640px){
+ .qa{grid-template-columns:1fr 1fr!important;gap:8px}
+ .qb{padding:10px;gap:8px}.qb .qi{width:32px;height:32px}.qb .qt small{display:none}.qb .qt b{font-size:13px;white-space:normal;line-height:1.25}
+ .dts{grid-template-columns:1fr 1fr;gap:8px}
+ .dt{padding:11px 12px;grid-template-columns:1fr;grid-template-areas:"i" "n" "l" "s";row-gap:2px}
+ .dt .di{width:32px;height:32px;margin-bottom:4px}.dt .di .si,.dt .di svg{width:17px;height:17px}
+ .dt b{font-size:19px}.dt>span:not(.di){font-size:12.5px;line-height:1.25}
+ .dtb tr{grid-template-columns:1fr 1fr}
+ .dtb td[data-l="Total"]{display:none}
+ .kv{gap:8px 16px}.kv b{font-size:16px}
+ .cax,.cbs{height:120px}
+ .hero .hps{width:100%}
+}
 @media(max-width:1150px){.dg2>.w4,.dg2>.w6{grid-column:span 6}.dg2>.w8{grid-column:span 12}}
 @media(max-width:760px){.dg2>.w4,.dg2>.w6,.dg2>.w8{grid-column:span 12}.hbar li{grid-template-columns:80px 1fr 30px}}
 @media(max-width:1150px){.hg,.qa{grid-template-columns:repeat(2,minmax(0,1fr))}}

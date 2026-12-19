@@ -42,7 +42,7 @@ faq("#fq",[["Do SMS credits expire?","No. Credits stay in your account for as lo
 const ini=n=>n.split(" ").map(w=>w[0]).slice(0,2).join("").toUpperCase();
 {const pic=m=>m.ph?`<img src="${esc(m.ph)}" alt="${esc(m.n)}" loading="lazy" onerror="this.outerHTML='<div class=&quot;av&quot; aria-hidden=&quot;true&quot;>${esc(ini(m.n))}</div>'">`:`<div class="av" aria-hidden="true">${esc(ini(m.n))}</div>`;
  const LEAD=/director|founder|ceo|chair|managing|proprietor/i,leads=TEAM.filter(m=>LEAD.test(m.r||"")),rest=TEAM.filter(m=>!LEAD.test(m.r||""));
- const card=m=>{const sl=(m.li?`<a href="${esc(m.li)}" target="_blank" rel="noopener" aria-label="LinkedIn profile of ${esc(m.n)}">${I("share")}</a>`:"")+(m.em?`<a href="mailto:${esc(m.em)}" aria-label="Email ${esc(m.n)}">${I("mail")}</a>`:"");
+ const card=m=>{const sl=(m.li?`<a href="${esc(m.li)}" target="_blank" rel="noopener" aria-label="LinkedIn profile of ${esc(m.n)}">${I("share")}</a>`:"");
   return `<article class="tc rv"><div class="tcp">${pic(m)}</div><div class="tci"><h3>${esc(m.n)}</h3><span class="tcr">${esc(m.r)}</span>${m.b?`<p>${esc(m.b)}</p>`:""}${sl?`<div class="tcs">${sl}</div>`:""}</div></article>`};
  $("#tmg").innerHTML=`<div class="tcg">${leads.concat(rest).map(card).join("")}</div>`}
 
