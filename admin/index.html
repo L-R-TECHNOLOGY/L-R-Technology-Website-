@@ -746,7 +746,7 @@ function editPay(x){const dl=document.createElement("dialog");dl.className="cdlg
 
 /* ---------- Payments (Razorpay) ---------- */
 let PAYS=null,PAYQ="",PAYF="All";
-const rupee=p=>"₹"+(Number(p||0)/100).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+const rupee=p=>{const v=Math.round(Number(p||0))/100;return "₹"+v.toLocaleString("en-IN",{minimumFractionDigits:Number.isInteger(v)?0:2,maximumFractionDigits:2})};
 const PST={Paid:"Paid",Created:"Not completed",Failed:"Failed"};
 async function renderPayments(){const p=$("#pane");
  p.innerHTML=`<div class="ph"><div><h2>Payments received</h2><p>Online payments made with “Pay Now” (marked <b>Paid</b> only after Razorpay confirms them) and payments you record against an invoice: cash, UPI, bank transfer, cheque and more.</p></div><div class="tools"><input type="search" id="pq" placeholder="Search name, mobile, invoice…" value="${esc(PAYQ)}"><button class="btn b4 sm2" type="button" id="prf">Refresh</button><button class="btn b4 sm2" type="button" id="pcsv">Export CSV</button><button class="btn b3 sm" type="button" id="padd">${si("plus")} Record payment</button></div></div><div id="plist"><div class="empty">Loading payments…</div></div>`;

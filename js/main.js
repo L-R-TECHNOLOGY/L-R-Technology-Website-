@@ -265,7 +265,7 @@ function formDialog(form,small,headFn,opts={}){const d=document.createElement("d
  const pur=f.querySelector("[name=purpose]");
  // Ask the server every time until payments are confirmed on (a failed check is not remembered).
  let CFG=null;const cfg=async()=>{if(CFG&&CFG.enabled)return CFG;const c=await fetch("/api/pay/config?v=2",{cache:"no-store"}).then(r=>r.json()).catch(()=>({enabled:false}));if(c.enabled)CFG=c;return c};
- const fmt=v=>"₹"+Number(v).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+ const fmt=v=>{v=Math.round(Number(v)*100)/100;return "₹"+v.toLocaleString("en-IN",{minimumFractionDigits:Number.isInteger(v)?0:2,maximumFractionDigits:2})};
  const openPay=formDialog(f,"Secure online payment",()=>["Pay L R Technology",""]);
  // Summary panel beside the form: who you pay, the amount, what it is for, and why it is safe.
  const dlg=f.closest("dialog");dlg.classList.add("payd");
