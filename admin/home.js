@@ -71,11 +71,12 @@ window.side = function () {
     const nw = m.items.reduce((n, it) => n + (parseInt(String(count(it[0])).replace(/<[^>]*>/g, " ").match(/(\d+)\s*(new|due)/i)?.[1]) || 0), 0);
     const GI = { "Sales & customers": "money", "Applications": "mail", "Certificates": "award", "Website content": "globe", "Settings": "gear" };
     return `<div class="sgw${open ? " op" : ""}${here ? " here" : ""}"><button type="button" class="sg" data-tg="${esc(m.g)}" aria-expanded="${open}" title="${esc(m.d || "")}">${si(GI[m.g] || "layers")}<span>${esc(m.g)}</span>${nw && !open ? `<b class="sgn">${nw}</b>` : `<small class="sgq">${m.items.length}</small>`}<i class="sgc"></i></button><div class="sgi"><div>${m.items.map(btn).join("")}</div></div></div>`;
-  }).join("");
+  }).join("") + `<div class="sdw"><button type="button" class="sdt" id="sdt" title="Shrink or expand the menu">${si("chev")}<span class="lb sdm">Shrink menu</span><span class="lb sdp">Close menu</span></button></div>`;
   $("#bar").classList.toggle("on", !!SCH[cur] && dirty(cur));
   crumb();
 };
 $("#side").addEventListener("click", (e) => {
+  if (e.target.closest("#sdt")) { const m = $("#mtog"); if (m) m.click(); return; }
   const t = e.target.closest("[data-tg]");
   if (!t) return;
   const w = t.parentElement, g = t.dataset.tg, open = !w.classList.contains("op");
@@ -278,6 +279,14 @@ css.textContent = `
 .side .sgw.op .sgi{grid-template-rows:1fr}
 .side .sgi>div{min-height:0;overflow:hidden;display:grid;gap:2px;padding-left:8px;border-left:2px solid transparent;margin:2px 0 4px 25px}
 .side .sgw.op .sgi>div{border-left-color:var(--line)}
+.mt#mtog{display:none!important}
+.side .sdw{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.side button.sdt{display:flex;align-items:center;gap:11px;width:100%;padding:7px 10px;border:0;border-radius:12px;background:none;color:var(--muted);font:600 13.5px/1.2 inherit;font-family:inherit;cursor:pointer;text-align:left}
+.side button.sdt:hover{background:var(--soft);color:var(--text)}
+.side button.sdt>.si{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--soft);flex:none;transform:rotate(180deg);transition:transform .25s}
+.side button.sdt>.si svg{width:16px;height:16px}
+.side .sdp{display:none}
+.lay.nosd .side button.sdt>.si{transform:none}
 .lay.nosd .side .sgi{grid-template-rows:1fr}.lay.nosd .side .sgi>div{padding:0;margin:0;border:0}.lay.nosd .side .sgc,.lay.nosd .side .sgn{display:none}.lay.nosd .side button.sg{pointer-events:none}.lay.nosd .side .sgq{display:none}
 .side button{padding:9px 11px;font-size:14px}
 .side button .lb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -396,7 +405,9 @@ css.textContent = `
  .side{display:none;position:static;grid-template-columns:1fr;max-height:none}
  body.mopen .side{display:grid}
  .side .sg{grid-column:auto}
- .crumb .mbtn{display:inline-flex}
+ .crumb .mbtn{display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);box-shadow:var(--sh);font-weight:700}
+ .crumb .mbtn .si{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:var(--blue);color:#fff}
+ .side .sdm{display:none}.side .sdp{display:inline}.side button.sdt>.si{transform:rotate(180deg)}
  .dts,.hg{grid-template-columns:1fr}
 }`;
 document.head.appendChild(css);
