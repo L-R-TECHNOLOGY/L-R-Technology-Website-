@@ -143,12 +143,10 @@ async function renderHome() {
     const pill = (k, n, l, tone) => n ? `<button type="button" class="hp ${tone || ""}" data-go="${k}"><b>${n}</b> ${l}</button>` : "";
     const pills = ready ? pill("crm", leads, leads == 1 ? "new lead" : "new leads") + pill("crm", due, due == 1 ? "follow-up due" : "follow-ups due", "warn") + pill("crminbox", unread, unread == 1 ? "unread message" : "unread messages") + pill("invoices", unpaid.length, unpaid.length == 1 ? "unpaid invoice" : "unpaid invoices", "warn") : "";
     const qb = (k, c, ic, l, h) => `<button class="qb ${c}" type="button" data-qa="${k}"><span class="qi">${si(ic)}</span><span class="qt"><b>${l}</b><small>${h}</small></span><i>${si("plus")}</i></button>`;
-    p.innerHTML = `<section class="hero"><div class="hx">
-      <span class="hdate">${si("cal")} ${new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span>
+    p.innerHTML = `<section class="hero"><div class="hart" aria-hidden="true">${si(night ? "moon" : "sun")}</div><div class="hx">
       <h2>${hello()}${first ? ", " + esc(first) : ""}!</h2>
-      <p class="hsub">${!ready ? "Loading today's summary…" : pills ? "Here is what needs your attention today." : "You're all caught up. Nothing is waiting for you right now."}</p>
-      ${pills ? `<div class="hps">${pills}</div>` : ""}</div>
-      <div class="hart" aria-hidden="true">${si(night ? "moon" : "sun")}</div></section>
+      <p class="hsub"><span class="hdate">${new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span> · <span class="hmsg">${!ready ? "Loading today's summary…" : pills ? "Here is what needs your attention." : "You're all caught up."}</span></p></div>
+      ${pills ? `<div class="hps">${pills}</div>` : ""}</section>
     <div class="qa">${qb("quote", "q1", "clipboard", "New quotation", "Price a job for a client")}${qb("invoice", "q2", "card", "New invoice", "Bill a client and get paid")}${qb("cert", "q3", "award", "New certificate", "Issue an intern certificate")}${qb("lead", "q4", "users", "Add lead", "Save a new enquiry")}</div>
     <div class="dts">
       ${tile("crm", "users", leads, "New leads", due ? `<em>${due} follow-up${due > 1 ? "s" : ""} due today</em>` : "Waiting for first contact", "bl")}
@@ -174,7 +172,7 @@ async function renderHome() {
     p.querySelectorAll(".dt[data-go]").forEach((x) => { if (!canSee(x.dataset.go)) x.remove(); });
     p.querySelectorAll("[data-qa]").forEach((x) => { if (!canSee(QA[x.dataset.qa])) x.remove(); });
     p.querySelectorAll(".hp[data-go]").forEach((x) => { if (!canSee(x.dataset.go)) x.remove(); });
-    const hps = p.querySelector(".hps"); if (hps && !hps.children.length) { hps.remove(); p.querySelector(".hsub").textContent = "You're all caught up. Nothing is waiting for you right now."; }
+    const hps = p.querySelector(".hps"); if (hps && !hps.children.length) { hps.remove(); p.querySelector(".hmsg").textContent = "You're all caught up."; }
     const qa = p.querySelector(".qa"); if (qa) { if (!qa.children.length) qa.remove(); else qa.style.setProperty("--n", qa.children.length); }
     p.querySelectorAll(".hg>section").forEach((s, i) => { if ((i < 2 && !can("sales")) || (i == 2 && !ME.owner)) s.remove(); });
     p.querySelectorAll(".guide li a[data-go]").forEach((a) => { if (!canSee(a.dataset.go)) a.closest("li").remove(); });
@@ -206,20 +204,17 @@ css.textContent = `
 .crumb .cb a{color:var(--blue);font-weight:700;text-decoration:none}.crumb .cb i{font-style:normal;opacity:.6;margin:0 3px}.crumb .cb b{color:var(--text)}
 .crumb .ch{flex-basis:100%;display:none}
 .crumb .mbtn{display:none;align-items:center;gap:6px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font:700 14px inherit;font-family:inherit;cursor:pointer}
-.hero{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:26px 30px;margin-bottom:14px;border-radius:24px;color:#fff;background:linear-gradient(120deg,#1e40af 0%,#2563eb 48%,#6d28d9 100%);box-shadow:0 26px 50px -30px #1d4ed8cc}
-.hero::before,.hero::after{content:"";position:absolute;z-index:-1;border-radius:50%;pointer-events:none}
-.hero::before{width:340px;height:340px;right:-90px;top:-150px;background:radial-gradient(circle,#ffffff2e,#ffffff00 70%)}
-.hero::after{width:220px;height:220px;left:38%;bottom:-150px;background:radial-gradient(circle,#a78bfa55,#a78bfa00 70%)}
-.hx{min-width:0}
-.hdate{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:#ffffff24;border:1px solid #ffffff30;font-size:12.5px;font-weight:700;letter-spacing:.01em}
-.hdate .si{font-size:14px}
-.hero h2{margin:12px 0 4px;font-size:34px;line-height:1.1;letter-spacing:-.025em;color:#fff}
-.hsub{margin:0;color:#dbeafe;font-size:15px}
-.hps{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.hp{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:0;border-radius:11px;background:#fff;color:#1e293b;font:600 13px/1.2 inherit;font-family:inherit;cursor:pointer;box-shadow:0 6px 16px -8px #0f172a66;transition:transform .15s}
+.hero{position:relative;overflow:hidden;isolation:isolate;display:flex;align-items:center;gap:12px;padding:10px 16px;margin-bottom:12px;border-radius:14px;color:#fff;background:linear-gradient(120deg,#1e40af 0%,#2563eb 48%,#6d28d9 100%);box-shadow:0 14px 28px -22px #1d4ed8cc}
+.hero::before{content:"";position:absolute;z-index:-1;width:180px;height:180px;right:-50px;top:-110px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#ffffff2e,#ffffff00 70%)}
+.hx{min-width:0;flex:1}
+.hero h2{margin:0;font-size:17px;line-height:1.25;letter-spacing:-.015em;color:#fff}
+.hsub{margin:1px 0 0;color:#dbeafe;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdate{font-weight:700;color:#fff}
+.hps{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.hp{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border:0;border-radius:8px;background:#fff;color:#1e293b;font:600 12px/1.2 inherit;font-family:inherit;cursor:pointer;box-shadow:0 4px 12px -6px #0f172a66;transition:transform .15s}
 .hp:hover{transform:translateY(-1px)}.hp b{color:#2563eb;font-weight:800}.hp.warn b{color:#d97706}
-.hart{flex:none;display:grid;place-items:center;width:104px;height:104px;border-radius:30px;background:#ffffff1f;border:1px solid #ffffff2e;transform:rotate(-6deg);color:#fde68a}
-.hart .si{font-size:54px}
+.hart{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#ffffff1f;border:1px solid #ffffff2e;color:#fde68a}
+.hart .si{font-size:19px}
 .qa{--n:4;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px;margin-bottom:20px}
 .qb{--qc:#2563eb;display:flex;align-items:center;gap:12px;min-width:0;padding:14px 14px 14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--text);box-shadow:var(--sh);font-family:inherit;text-align:left;cursor:pointer;transition:transform .15s,border-color .15s}
 .qb:hover{transform:translateY(-2px);border-color:var(--qc)}
@@ -262,7 +257,7 @@ css.textContent = `
 .gd li a .si{color:var(--blue);margin-top:2px;flex:none}
 .gd li a span{display:grid}.gd li a b{font-size:13.5px}.gd li a small{color:var(--muted);font-size:12.5px;line-height:1.45}
 @media(max-width:1150px){.dts,.hg,.qa{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.hero{padding:22px 20px}.hero h2{font-size:27px}.hart{display:none}.qa{grid-template-columns:1fr}}
+@media(max-width:600px){.hero{flex-wrap:wrap}.hps{justify-content:flex-start;width:100%}.hart{display:none}.qa{grid-template-columns:1fr}}
 @media(max-width:860px){
  .lay{grid-template-columns:1fr}
  .side{display:none;position:static;grid-template-columns:1fr;max-height:none}
