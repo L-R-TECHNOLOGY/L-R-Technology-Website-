@@ -158,6 +158,63 @@ async function renderHome() {
     const pill = (k, n, l, tone) => n ? `<button type="button" class="hp ${tone || ""}" data-go="${k}"><b>${n}</b> ${l}</button>` : "";
     const pills = ready ? pill("crm", leads, leads == 1 ? "new lead" : "new leads") + pill("crm", due, due == 1 ? "follow-up due" : "follow-ups due", "warn") + pill("crminbox", unread, unread == 1 ? "unread message" : "unread messages") + pill("invoices", unpaid.length, unpaid.length == 1 ? "unpaid invoice" : "unpaid invoices", "warn") : "";
     const qb = (k, c, ic, l, h) => `<button class="qb ${c}" type="button" data-qa="${k}"><span class="qi">${si(ic)}</span><span class="qt"><b>${l}</b><small>${h}</small></span><i>${si("plus")}</i></button>`;
+    /* ----- Detailed sections ----- */
+    const ago = (iso) => { if (!iso) return ""; const d = Math.round((Date.now() - new Date(iso)) / 864e5); return d <= 0 ? "today" : d == 1 ? "yesterday" : d < 30 ? d + " days ago" : new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" }); };
+    const sec = (need, cls, title, link, body) => `<section class="card2 hc ${cls}" data-need="${need}"><div class="hct"><h3>${title}</h3>${link || ""}</div>${body}</section>`;
+    const lnk = (k, t) => `<a href="#" data-go="${k}">${t} ${si("arrow")}</a>`;
+    const empty = (t) => `<p class="hm">${t}</p>`;
+    function dash() {
+      const paidP = pays.filter((x) => x.status == "Paid" && x.mode != "test"), amt = (x) => (x.amount || 0) / 100;
+      // Money received: last 6 months, one series.
+      const mk = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), now = new Date(), months = [];
+      for (let i = 5; i >= 0; i--) { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); months.push({ k: mk(d), l: d.toLocaleDateString("en-IN", { month: "short" }), y: d.getFullYear(), v: 0, n: 0 }); }
+      paidP.forEach((x) => { const t = x.paidAt || x.created; if (!t) return; const m = months.find((m) => m.k == mk(new Date(t))); if (m) { m.v += amt(x); m.n++; } });
+      const max = Math.max(1, ...months.map((m) => m.v)), six = months.reduce((s, m) => s + m.v, 0), thisM = months[5].v, lastM = months[4].v;
+      const delta = lastM ? Math.round(((thisM - lastM) / lastM) * 100) : null;
+      const chart = `<div class="mny"><div class="mnyk"><div><b>${rs(six)}</b><small>Last 6 months</small></div><div><b>${rs(thisM)}</b><small>This month${delta == null ? "" : ` · <em class="${delta >= 0 ? "up" : "down"}">${delta >= 0 ? "▲" : "▼"} ${Math.abs(delta)}% vs last month</em>`}</small></div></div>
+        <div class="bars" role="img" aria-label="Money received per month, last 6 months">${months.map((m, i) => `<div class="bar${i == 5 ? " now" : ""}" tabindex="0" data-tip="${m.l} ${m.y}: ${rs(m.v)} · ${m.n} payment${m.n == 1 ? "" : "s"}"><span class="bv">${i == 5 || m.v == max && m.v ? rs(m.v) : ""}</span><i style="height:${m.v ? Math.max(3, (m.v / max) * 100) : 0}%"></i><span class="bl">${m.l}</span></div>`).join("")}</div>
+        <table class="sr-only"><caption>Money received per month</caption><tr><th>Month</th><th>Amount</th><th>Payments</th></tr>${months.map((m) => `<tr><td>${m.l} ${m.y}</td><td>${rs(m.v)}</td><td>${m.n}</td></tr>`).join("")}</table></div>`;
+      // Invoices: billed vs collected vs outstanding.
+      const inv = docs.filter((d) => d.type == "invoice" && d.status != "Cancelled"), billed = sum(inv), outst = inv.reduce((s2, d) => s2 + owed(d), 0), coll = Math.max(0, billed - outst);
+      const pc = billed ? Math.round((coll / billed) * 100) : 0;
+      const top = inv.filter((d) => owed(d) > 0).sort((a, b2) => owed(b2) - owed(a)).slice(0, 4);
+      const invBody = inv.length ? `<div class="ivk"><div><small>Billed</small><b>${rs(billed)}</b></div><div><small><i class="dot ok"></i>Collected</small><b>${rs(coll)}</b></div><div><small><i class="dot wn"></i>To collect</small><b>${rs(outst)}</b></div></div>
+        <div class="ivbar" role="img" aria-label="${pc}% of billed amount collected"><i class="ok" style="width:${pc}%"></i><i class="wn" style="width:${100 - pc}%"></i></div><p class="hm" style="margin:6px 0 10px">${pc}% collected</p>
+        ${top.length ? `<ul class="hl">${top.map((d) => `<li><a href="#" data-doc="${esc(d.id)}"><b>${esc(d.no)}</b><span>${esc(d.client.company || d.client.name || "")} · ${esc(d.status)}</span></a><strong>${rs(owed(d))}</strong></li>`).join("")}</ul>` : empty("Every invoice is fully paid.")}` : empty("No invoices yet. Create one with <b>New invoice</b> above.");
+      // Sales pipeline by stage (count and value), one hue.
+      const open = crm.filter((c) => !["Won", "Lost"].includes(c.stage)), wonC = crm.filter((c) => c.stage == "Won"), lostC = crm.filter((c) => c.stage == "Lost");
+      const cval = (a) => a.reduce((s2, c) => s2 + (+c.value || 0), 0), conv = wonC.length + lostC.length ? Math.round((wonC.length / (wonC.length + lostC.length)) * 100) : null;
+      const stg = (typeof CSTAGES != "undefined" ? CSTAGES : ["Lead", "Contacted", "Proposal", "Negotiation", "Won", "Lost"]).map((st) => { const a = crm.filter((c) => c.stage == st); return { st, n: a.length, v: cval(a) }; }), smax = Math.max(1, ...stg.map((x) => x.n));
+      const pipe = crm.length ? `<div class="ivk"><div><small>Open deals</small><b>${open.length}</b></div><div><small>Pipeline value</small><b>${rs(cval(open))}</b></div><div><small>Win rate</small><b>${conv == null ? "–" : conv + "%"}</b></div></div>
+        <ul class="hbar">${stg.map((x) => `<li data-tip="${x.st}: ${x.n} contact${x.n == 1 ? "" : "s"}${x.v ? " · " + rs(x.v) : ""}" tabindex="0"><span>${x.st}</span><div><i class="${x.st == "Lost" ? "mut" : ""}" style="width:${x.n ? Math.max(2, (x.n / smax) * 100) : 0}%"></i></div><b>${x.n}</b></li>`).join("")}</ul>` : empty("No contacts yet. Leads from the website, WhatsApp and lead ads appear here.");
+      // Follow-ups due (today or overdue).
+      const today = typeof todayISO == "function" ? todayISO() : mk(new Date()) + "-" + String(new Date().getDate()).padStart(2, "0"), dueL = crm.filter(dueOf).sort((a, b2) => String(a.next).localeCompare(String(b2.next))).slice(0, 6);
+      const fu = dueL.length ? `<ul class="hl">${dueL.map((c) => `<li><a href="#" data-crm="${esc(c.id)}"><b>${esc(c.name || c.phone)}</b><span>${esc([c.phone, c.stage].filter(Boolean).join(" · "))}</span></a><em class="stg ${c.next < today ? "late" : ""}">${c.next < today ? "Overdue · " + new Date(c.next).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "Today"}</em></li>`).join("")}</ul>` : empty("No follow-ups due. Set a follow-up date on a contact to see it here.");
+      // Recent payments.
+      const rp = paidP.slice().sort((a, b2) => String(b2.paidAt || b2.created).localeCompare(String(a.paidAt || a.created))).slice(0, 6);
+      const pay = rp.length ? `<ul class="hl">${rp.map((x) => `<li><span class="pi ${x.mode == "manual" ? "man" : ""}">${si(x.mode == "manual" ? "card" : "money")}</span><a href="#" data-go="payments"><b>${esc(x.name || "Payment")}</b><span>${esc([x.mode == "manual" ? "Manual" : "Online", x.method, ago(x.paidAt || x.created)].filter(Boolean).join(" · "))}</span></a><strong>${rs(amt(x))}</strong></li>`).join("")}</ul>` : empty("No payments yet.");
+      // Leads by source.
+      const srcM = {}; crm.forEach((c) => { const k = c.source || "Other"; srcM[k] = (srcM[k] || 0) + 1; });
+      const src = Object.entries(srcM).sort((a, b2) => b2[1] - a[1]).slice(0, 6), srmax = Math.max(1, ...src.map((x) => x[1]));
+      const srcB = src.length ? `<ul class="hbar">${src.map(([k, n]) => `<li data-tip="${esc(k)}: ${n} contact${n == 1 ? "" : "s"} (${Math.round((n / crm.length) * 100)}%)" tabindex="0"><span>${esc(k)}</span><div><i style="width:${(n / srmax) * 100}%"></i></div><b>${n}</b></li>`).join("")}</ul>` : empty("No leads yet.");
+      // Applications.
+      const appL = Object.keys(APPS).map((k) => { const a = AP[k] || []; return { k, l: APPS[k].label, ic: APPS[k].icon, n: a.filter((x) => x.status == "New").length, t: a.length }; });
+      const apps = `<ul class="apl">${appL.map((a) => `<li><a href="#" data-go="${a.k}"><span class="ai">${si(a.ic)}</span><span><b>${esc(a.l)}</b><small>${a.t} total</small></span>${a.n ? `<em>${a.n} new</em>` : `<i>0 new</i>`}</a></li>`).join("")}</ul>`;
+      const checklist = `<div class="pbar"><i style="width:${(done / steps.length) * 100}%"></i></div>
+        <ul class="chk2">${steps.map(([ok, t, k]) => `<li class="${ok ? "ok" : ""}"><a href="#" data-go="${k}">${si(ok ? "check" : "arrow")}<span>${t}</span></a></li>`).join("")}<li><a href="#" data-go="settings">${si("lock")}<span>Change the default admin password before going live</span></a></li></ul>`;
+      return `<div class="dg2">
+        ${sec("sales", "w8", "Money received", lnk("payments", "Payments"), chart)}
+        ${sec("sales", "w4", "Invoices", lnk("invoices", "Invoices"), invBody)}
+        ${sec("sales", "w6", "Sales pipeline", lnk("crm", "Open CRM"), pipe)}
+        ${sec("sales", "w6", "Follow-ups due" + (dueL.length ? ` <b class="nw">${crm.filter(dueOf).length}</b>` : ""), lnk("crm", "All contacts"), fu)}
+        ${sec("sales", "w4", "Latest leads", lnk("crm", "Open all"), recent.length ? `<ul class="hl">${recent.map((c) => `<li><a href="#" data-crm="${esc(c.id)}"><b>${esc(c.name || c.phone)}</b><span>${esc([c.company, c.source].filter(Boolean).join(" · "))}</span></a><em class="stg">${esc(c.stage)}</em>${c.unread ? `<b class="nw">${c.unread} new</b>` : ""}</li>`).join("")}</ul>` : empty("No leads yet."))}
+        ${sec("sales", "w4", "Quotations & invoices", lnk("quotes", "Quotations"), rdocs.length ? `<ul class="hl">${rdocs.map((d) => `<li><a href="#" data-doc="${esc(d.id)}"><b>${esc(d.no)}</b><span>${esc(d.client.company || d.client.name || "")} · ${d.type == "invoice" ? "Invoice" : "Quotation"}</span></a><em class="stg">${esc(d.status)}</em><strong>${rs(d.total)}</strong></li>`).join("")}</ul>` : empty("No documents yet."))}
+        ${sec("sales", "w4", "Recent payments", lnk("payments", "All payments"), pay)}
+        ${sec("sales", "w6", "Leads by source", "", srcB)}
+        ${sec("apps", "w6", "Applications", "", apps)}
+        ${sec("owner", "w12", "Setup checklist", `<span class="hm">${done} of ${steps.length} done</span>`, checklist)}
+      </div>`;
+    }
     p.innerHTML = `<section class="hero"><div class="hart" aria-hidden="true">${si(night ? "moon" : "sun")}</div><div class="hx">
       <h2>${hello()}${first ? ", " + esc(first) : ""}!</h2>
       <p class="hsub"><span class="hdate">${new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span> · <span class="hmsg">${!ready ? "Loading today's summary…" : pills ? "Here is what needs your attention." : "You're all caught up."}</span></p></div>
@@ -171,15 +228,7 @@ async function renderHome() {
       ${tile("payments", "money", rs(month.reduce((s, x) => s + (x.amount || 0) / 100, 0)), "Received this month", month.length + " payment" + (month.length == 1 ? "" : "s"), "gr")}
       ${tile("contact", "mail", newApps, "New applications", "Enquiries, interns and job applicants", "bl")}
     </div>
-    <div class="hg">
-      <section class="card2 hc"><div class="hct"><h3>Latest leads & customers</h3><a href="#" data-go="crm">Open all ${si("arrow")}</a></div>
-        ${recent.length ? `<ul class="hl">${recent.map((c) => `<li><a href="#" data-crm="${esc(c.id)}"><b>${esc(c.name || c.phone)}</b><span>${esc([c.company, c.source].filter(Boolean).join(" · "))}</span></a><em class="stg">${esc(c.stage)}</em>${c.unread ? `<b class="nw">${c.unread} new</b>` : ""}</li>`).join("")}</ul>` : `<p class="hm">No leads yet. They appear here when someone enquires on the website, messages you on WhatsApp or fills your Facebook / Instagram lead form.</p>`}</section>
-      <section class="card2 hc"><div class="hct"><h3>Latest quotations & invoices</h3><a href="#" data-go="quotes">Quotations ${si("arrow")}</a></div>
-        ${rdocs.length ? `<ul class="hl">${rdocs.map((d) => `<li><a href="#" data-doc="${esc(d.id)}"><b>${esc(d.no)}</b><span>${esc(d.client.company || d.client.name || "")} · ${d.type == "invoice" ? "Invoice" : "Quotation"}</span></a><em class="stg">${esc(d.status)}</em><strong>${rs(d.total)}</strong></li>`).join("")}</ul>` : `<p class="hm">No documents yet. Click <b>New quotation</b> above to create your first one.</p>`}</section>
-      <section class="card2 hc"><div class="hct"><h3>Setup checklist</h3><span class="hm">${done} of ${steps.length} done</span></div>
-        <div class="pbar"><i style="width:${(done / steps.length) * 100}%"></i></div>
-        <ul class="chk2">${steps.map(([ok, t, k]) => `<li class="${ok ? "ok" : ""}"><a href="#" data-go="${k}">${si(ok ? "check" : "arrow")}<span>${t}</span></a></li>`).join("")}<li><a href="#" data-go="settings">${si("lock")}<span>Change the default admin password before going live</span></a></li></ul></section>
-    </div>
+    ${dash()}
     <h3 class="hsec">Where to find things</h3>
     <div class="guide">${MENU.filter((m) => m.g).map((m) => `<section class="card2 gd"><h4>${esc(m.g)}</h4><p>${esc(m.d)}</p><ul>${m.items.map(([k, ic, l, h]) => `<li><a href="#" data-go="${k}">${si(ic)}<span><b>${esc(l)}</b><small>${esc(h || "")}</small></span></a></li>`).join("")}</ul></section>`).join("")}</div>`;
     // Staff see only the tiles, shortcuts and lists for the sections their role can open.
@@ -189,9 +238,10 @@ async function renderHome() {
     p.querySelectorAll(".hp[data-go]").forEach((x) => { if (!canSee(x.dataset.go)) x.remove(); });
     const hps = p.querySelector(".hps"); if (hps && !hps.children.length) { hps.remove(); p.querySelector(".hmsg").textContent = "You're all caught up."; }
     const qa = p.querySelector(".qa"); if (qa) { if (!qa.children.length) qa.remove(); else qa.style.setProperty("--n", qa.children.length); }
-    p.querySelectorAll(".hg>section").forEach((s, i) => { if ((i < 2 && !can("sales")) || (i == 2 && !ME.owner)) s.remove(); });
+    p.querySelectorAll(".dg2>[data-need]").forEach((s) => { const n = s.dataset.need; if (n == "owner" ? !ME.owner : !can(n)) s.remove(); });
+    p.querySelectorAll(".bars [data-go], .hl [data-go]").forEach((x) => { if (!canSee(x.dataset.go)) x.removeAttribute("data-go"); });
     p.querySelectorAll(".guide li a[data-go]").forEach((a) => { if (!canSee(a.dataset.go)) a.closest("li").remove(); });
-    p.querySelectorAll(".guide .gd, .hg, .dts").forEach((s) => { if (!s.querySelector("li,section,.dt")) s.remove(); });
+    p.querySelectorAll(".guide .gd, .dg2, .dts").forEach((s) => { if (!s.querySelector("li,section,.dt")) s.remove(); });
     p.querySelectorAll("[data-qa]").forEach((x) => (x.onclick = () => quick(x.dataset.qa)));
     p.querySelectorAll("[data-crm]").forEach((x) => (x.onclick = (e) => { e.preventDefault(); openContact(x.dataset.crm); }));
     p.querySelectorAll("[data-doc]").forEach((x) => (x.onclick = (e) => { e.preventDefault(); const d = DOCS.find((y) => y.id == x.dataset.doc); if (!d) return; cur = d.type == "invoice" ? "invoices" : "quotes"; DED = JSON.parse(JSON.stringify(d)); side(); renderDocEditor(); scrollTo(0, 0); }));
@@ -283,6 +333,56 @@ css.textContent = `
 .gd li a:hover{background:var(--soft)}
 .gd li a .si{color:var(--blue);margin-top:2px;flex:none}
 .gd li a span{display:grid}.gd li a b{font-size:13.5px}.gd li a small{color:var(--muted);font-size:12.5px;line-height:1.45}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.dg2{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:stretch;margin-bottom:22px}
+.dg2>.w4{grid-column:span 4}.dg2>.w6{grid-column:span 6}.dg2>.w8{grid-column:span 8}.dg2>.w12{grid-column:span 12}
+.dg2 .hc{display:flex;flex-direction:column;min-width:0}
+.hct h3{display:flex;align-items:center;gap:8px}
+/* key figures */
+.mnyk,.ivk{display:flex;flex-wrap:wrap;gap:10px 26px;margin-bottom:14px}
+.mnyk b,.ivk b{display:block;font-size:22px;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ivk b{font-size:18px}
+.mnyk small,.ivk small{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px}
+.mnyk em{font-style:normal;font-weight:700}.mnyk em.up{color:#16a34a}.mnyk em.down{color:#dc2626}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}.dot.ok,.ivbar .ok{background:#16a34a}.dot.wn,.ivbar .wn{background:#f59e0b}
+/* monthly bars: one series, thin rounded tops on a baseline */
+.bars{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;align-items:end;min-height:190px;padding-top:8px;border-bottom:1px solid var(--line)}
+.bar{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;outline:none;cursor:default}
+.bar i{display:block;width:min(46px,70%);border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--blue) 45%,transparent);transition:background .15s}
+.bar.now i{background:var(--blue)}
+.bar:hover i,.bar:focus i{background:var(--blue)}
+.bar .bv{font-size:11.5px;font-weight:700;color:var(--text);margin-bottom:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar .bl{position:absolute;bottom:-22px;font-size:12px;color:var(--muted)}
+.mny{display:flex;flex-direction:column;flex:1;padding-bottom:22px}
+/* hover tooltips */
+[data-tip]{position:relative}
+[data-tip]:hover::after,[data-tip]:focus::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);z-index:5;padding:6px 10px;border-radius:8px;background:#0f172a;color:#fff;font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none;box-shadow:0 8px 20px -8px #0008}
+.bar[data-tip]:hover::after,.bar[data-tip]:focus::after{bottom:auto;top:-6px;transform:translate(-50%,-100%)}
+/* invoice progress */
+.ivbar{display:flex;gap:2px;height:10px;border-radius:99px;overflow:hidden;background:var(--soft)}
+.ivbar i{display:block;height:100%}
+/* horizontal bars (pipeline, sources) */
+.hbar{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.hbar li{display:grid;grid-template-columns:96px 1fr 34px;align-items:center;gap:10px;font-size:13px;outline:none}
+.hbar li>span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar li>div{height:10px;border-radius:99px;background:var(--soft)}
+.hbar li>div i{display:block;height:100%;border-radius:99px;background:var(--blue)}
+.hbar li>div i.mut{background:color-mix(in srgb,var(--muted) 55%,transparent)}
+.hbar li>b{text-align:right;font-variant-numeric:tabular-nums}
+.hbar li[data-tip]:hover::after,.hbar li[data-tip]:focus::after{left:auto;right:0;transform:none}
+/* lists */
+.hl .stg.late{background:#fee2e2;color:#b91c1c}
+[data-theme=dark] .hl .stg.late{background:#7f1d1d55;color:#fca5a5}
+.hl .pi{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#16a34a1f;color:#16a34a}.hl .pi.man{background:#7c3aed1f;color:#7c3aed}
+.hl .pi .si{font-size:15px}
+.apl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.apl a{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;color:var(--text);text-decoration:none;transition:border-color .15s}
+.apl a:hover{border-color:var(--blue)}
+.apl .ai{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue)}
+.apl a>span:nth-child(2){flex:1;min-width:0;display:grid}.apl b{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.apl small{color:var(--muted);font-size:12px}
+.apl em{font-style:normal;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:#f59e0b24;color:#b45309}.apl i{font-style:normal;font-size:12px;color:var(--muted)}
+@media(max-width:1150px){.dg2>.w4,.dg2>.w6{grid-column:span 6}.dg2>.w8{grid-column:span 12}}
+@media(max-width:760px){.dg2>.w4,.dg2>.w6,.dg2>.w8{grid-column:span 12}.hbar li{grid-template-columns:80px 1fr 30px}}
 @media(max-width:1150px){.dts,.hg,.qa{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.hero{flex-wrap:wrap}.hps{justify-content:flex-start;width:100%}.hart{display:none}.qa{grid-template-columns:1fr}}
 @media(max-width:860px){
